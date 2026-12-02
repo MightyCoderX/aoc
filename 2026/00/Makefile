@@ -8,6 +8,8 @@ CFLAGS := -std=c99 -pedantic
 CFLAGS := -Wall -Wextra -Wfatal-errors -Wuninitialized -Wmaybe-uninitialized
 LDFLAGS := -lm
 
+DEBUG := 1
+
 ifdef DEBUG
 CFLAGS  += -g -Og -fsanitize=undefined -fno-omit-frame-pointer
 LDFLAGS += -fsanitize=undefined
