@@ -24,14 +24,19 @@ done
 
 print_disk() {
 	printf '%c' "${blocks[@]}"
-	echo
+	printf '\r'
 }
 
 # defrag
 echo "defragmenting"
 len=${#blocks[@]}
+COLUMNS=$(tput cols)
 for ((i = len - 1; i > 0; i--)); do
 	to_move=$i
+
+	if ((len < COLUMNS)); then
+		print_disk
+	fi
 
 	if (((len - i) % 1000 == 0)); then
 		echo -e "\tstep $((len - i)) of $len"
@@ -43,8 +48,14 @@ for ((i = len - 1; i > 0; i--)); do
 			break
 		fi
 	done
+
+	if ((len < COLUMNS)); then
+		sleep 0.1
+	fi
+
 	((j == i)) && break 2
 done
+echo
 
 # checksum
 echo "calculating checksum"
