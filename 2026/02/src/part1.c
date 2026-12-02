@@ -2,13 +2,6 @@
 
 #include "common.h"
 
-static const char waypoints[6] = { 'r', 'o', 'y', 'g', 'b', 'v' };
-static int pos = 0;
-char nextwp() {
-    pos = (pos + 1) % sizeof(waypoints);
-    return waypoints[pos];
-}
-
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
     FILE* input_file = fopen(file_path, "r");
@@ -23,7 +16,7 @@ int main(int argc, char** argv) {
     while((progc = getc(input_file)) != EOF) {
         if(progc == '\n') continue;
 
-        char wp;
+        char wp = '\0';
         if(progc == waypoints[pos]) {
             dist++;
             wp = nextwp();
