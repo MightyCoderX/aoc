@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-int ascending(const void* a, const void* b) {
+int descending(const void* a, const void* b) {
     int n1 = *(int*)a;
     int n2 = *(int*)b;
     return n2 - n1;
@@ -29,9 +29,6 @@ int main(int argc, char** argv) {
         if(progc == '\n') continue;
         int val;
         switch(progc) {
-        case 'r':
-            val = 5;
-            break;
         case 'o':
             val = 0;
             break;
@@ -47,6 +44,9 @@ int main(int argc, char** argv) {
         case 'v':
             val = 4;
             break;
+        case 'r':
+            val = 5;
+            break;
         default:
             fprintf(stderr, "expected one of 'roygbv' got %c\n", progc);
             exit(1);
@@ -60,7 +60,7 @@ int main(int argc, char** argv) {
         prog_vals[count++] = val;
     }
 
-    qsort(prog_vals, count, sizeof(int), ascending);
+    qsort(prog_vals, count, sizeof(int), descending);
 
     char* prog = malloc(count);
     for(int i = 0; i < count; i++) {
@@ -72,11 +72,6 @@ int main(int argc, char** argv) {
     for(int i = 0; i < count; i++) {
         char progc = prog[i];
         char wp = '\0';
-
-        if(progc == waypoints[pos]) {
-            dist++;
-            wp = nextwp();
-        }
 
         while(progc != wp) {
             dist++;
