@@ -17,10 +17,6 @@ int main(int argc, char** argv) {
         if(progc == '\n') continue;
 
         char wp = '\0';
-        if(progc == waypoints[pos]) {
-            dist++;
-            wp = nextwp();
-        }
 
         while(progc != wp) {
             dist++;
