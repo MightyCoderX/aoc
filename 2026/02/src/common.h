@@ -4,8 +4,7 @@
 static const char waypoints[6] = { 'r', 'o', 'y', 'g', 'b', 'v' };
 static int pos = 0;
 char nextwp() {
-    pos = (pos + 1) % sizeof(waypoints);
-    return waypoints[pos];
+    return waypoints[++pos % sizeof(waypoints)];
 }
 
 #endif // _COMMON_H

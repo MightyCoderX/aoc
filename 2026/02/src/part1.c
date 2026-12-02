@@ -10,8 +10,6 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    int dist = 0;
-
     char progc;
     while((progc = getc(input_file)) != EOF) {
         if(progc == '\n') continue;
@@ -19,13 +17,12 @@ int main(int argc, char** argv) {
         char wp = '\0';
 
         while(progc != wp) {
-            dist++;
             wp = nextwp();
         }
-        printf("progc=%c     next_wp=%c    dist=%d\n", progc, wp, dist);
+        printf("progc=%c     next_wp=%c    dist=%d\n", progc, wp, pos);
     }
 
-    printf("%d\n", dist);
+    printf("%d\n", pos);
 
     fclose(input_file);
     return 0;

@@ -68,20 +68,18 @@ int main(int argc, char** argv) {
     }
     free(prog_vals);
 
-    int dist = 0;
     for(int i = 0; i < count; i++) {
         char progc = prog[i];
         char wp = '\0';
 
         while(progc != wp) {
-            dist++;
             wp = nextwp();
         }
-        printf("progc=%c\tnext_wp=%c\tdist=%d\n", progc, wp, dist);
+        printf("progc=%c\tnext_wp=%c\tdist=%d\n", progc, wp, pos);
     }
     free(prog);
 
-    printf("%d\n", dist);
+    printf("%d\n", pos);
 
     fclose(input_file);
     return 0;
