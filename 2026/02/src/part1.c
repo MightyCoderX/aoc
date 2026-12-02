@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
         while(progc != wp) {
             wp = nextwp();
         }
-        printf("progc=%c     next_wp=%c    dist=%d\n", progc, wp, pos);
+        // printf("progc=%c     next_wp=%c    dist=%d\n", progc, wp, pos);
     }
 
     printf("%d\n", pos);

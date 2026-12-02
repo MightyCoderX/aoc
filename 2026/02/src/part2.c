@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
         while(progc != wp) {
             wp = nextwp();
         }
-        printf("progc=%c\tnext_wp=%c\tdist=%d\n", progc, wp, pos);
+        // printf("progc=%c\tnext_wp=%c\tdist=%d\n", progc, wp, pos);
     }
     free(prog);
 
