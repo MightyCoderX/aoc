@@ -65,12 +65,13 @@ print_disk() {
 		done
 	done
 
+	echo
 	echo "$out"
+	echo
 }
 
 print_files
 print_disk
-echo
 
 # defragment
 len=${#fileid[@]}
@@ -131,7 +132,7 @@ for ((i = len - 1; i > 0; i--)); do
 	# echo
 done
 
-# print_disk
+print_disk
 
 # checksum
 checksum=0
