@@ -20,7 +20,6 @@ int main(int argc, char** argv) {
 #endif
 
     int squarec = count_squares();
-
     printf("%d\n", squarec);
 
     fclose(input_file);
