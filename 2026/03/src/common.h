@@ -44,7 +44,7 @@ bool _inbounds(Point* p) {
     return p->x < width && p->y < height;
 }
 
-void print_map() {
+void print_map(void) {
     for(size_t y = 0; y < height; y++) {
         for(size_t x = 0; x < width; x++) {
             putc(content[y * width + x], stderr);
@@ -90,7 +90,7 @@ void read_file(FILE* input_file) {
 size_t count_squares_with_point(Point* p0);
 
 // Count all squares in map
-size_t count_squares() {
+size_t count_squares(void) {
     DEBUG_PRINT("counting squares...");
     size_t squarec = 0;
     for(size_t y = 0; y < height; y++) {
