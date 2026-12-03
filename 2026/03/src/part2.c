@@ -18,7 +18,7 @@ size_t count_rotated_squares_with_point(Point* p0) {
     Point p1, p2, p3;
     size_t squarec = 0;
 
-    p1 = point(p0->x + 1, p0->y);
+    p1 = point(p0->x + 1, p0->y + 1);
     while(inbounds(p1)) {
         if(peekc(p1) == '#') {
             float d = dist(p0, &p1);
