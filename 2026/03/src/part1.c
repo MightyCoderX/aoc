@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    content = read_file(input_file);
+    read_file(input_file);
 
 #ifndef RELEASE
     print_map();

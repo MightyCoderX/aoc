@@ -53,9 +53,9 @@ void print_map() {
     }
 }
 
-char* read_file(FILE* input_file) {
+void read_file(FILE* input_file) {
     size_t cap = 256;
-    char* content = malloc(cap);
+    content = malloc(cap);
 
     size_t i = 0;
     char pc = '\0';
@@ -79,8 +79,6 @@ char* read_file(FILE* input_file) {
     content[i] = '\0';
     DEBUG_PRINT("file read, size=%zu\n", i);
     DEBUG_PRINT("width=%zu, height=%zu", width, height);
-
-    return content;
 }
 
 // Counts squares that have the p0 as their top-left corner
