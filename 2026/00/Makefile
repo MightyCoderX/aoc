@@ -8,7 +8,8 @@ CFLAGS := -std=c99 -pedantic
 CFLAGS := -Wall -Wextra -Wfatal-errors -Wuninitialized -Wmaybe-uninitialized
 LDFLAGS := -lm
 
-DEBUG := 1
+DEBUG ?= 1
+ASAN ?= 1
 
 ifdef DEBUG
 CFLAGS  += -g -Og -fsanitize=undefined -fno-omit-frame-pointer
@@ -17,7 +18,7 @@ else
 CFLAGS += -O2 -DRELEASE
 endif
 
-ifndef ASAN
+ifdef ASAN
 CFLAGS  += -fsanitize=address
 LDFLAGS += -fsanitize=address
 endif
@@ -37,6 +38,9 @@ TARGETS := part1 part2
 .PHONY: all clean compdb
 
 all: ${TARGETS}
+
+release:
+	$(MAKE) DEBUG= ASAN= TSAN= part1 part2
 
 # --- Actual targets
 part1: ${BUILD_DIR}/part1.o
