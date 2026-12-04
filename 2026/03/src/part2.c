@@ -1,6 +1,8 @@
 #include "common.h"
 
 #include <math.h>
+#include <stddef.h>
+#include <stdio.h>
 
 float dist(Point* p0, Point* p1) {
     return hypotf((long)p1->x - (long)p0->x, (long)p1->y - (long)p0->y);
@@ -14,6 +16,11 @@ float deg(float rad) {
     return (rad * 360) / (2 * M_PI);
 }
 
+//  0
+//     2
+//
+// 3
+//    1
 size_t count_rotated_squares_with_point(Point* p0) {
     Point p1, p2, p3;
     size_t squarec = 0;
@@ -23,15 +30,39 @@ size_t count_rotated_squares_with_point(Point* p0) {
         if(peekc(p1) == '#') {
             float d = dist(p0, &p1);
             float a = angle(p0, &p1);
+            float l = d / sqrtf(2);
 
-            // NOTE: do we use side p0p1 as diagonal or any one side?
-            // how do we get the other 2 points in each case?
+            eprintln(
+                "found diagonal from (%zu, %zu) to (%zu, %zu), side=%f, d=%f, angle=%f rad (%f°)",
+                p0->x, p0->y, p1.x, p1.y, l, d, a, deg(a));
 
-            // p2 = point(); ??
-            // p3 = point(); ??
+            // FIX: should replace these kind of calculations with discrete ones, these
+            // might be why we miss some squares, cause we might miss p2 an p3
+            float m = d / 2;
+            float xm = p0->x + cos(a) * m;
+            float ym = p0->y + sin(a) * m;
 
-            eprintln("dist between (%zu, %zu) and (%zu, %zu) = %f, angle=%f rad (%f°)", p0->x,
-                p0->y, p1.x, p1.y, d, a, deg(a));
+            eprintln("found midpoint (%zd, %zd)", (long)ceil(xm), (long)ceil(ym));
+
+            // FIX: Same as previous FIX
+            float p2_x = xm + cos(a - M_PI_2) * m;
+            float p2_y = ym + sin(a - M_PI_2) * m;
+            p2 = point(ceil(p2_x), ceil(p2_y));
+
+            eprintln("found p2 (%zu, %zu)", p2.x, p2.y);
+
+            // FIX: Same as previous FIX
+            float p3_x = xm - cos(a - M_PI_2) * m;
+            float p3_y = ym - sin(a - M_PI_2) * m;
+            p3 = point(ceil(p3_x), ceil(p3_y));
+
+            eprintln("found p3 (%zu, %zu)", p3.x, p3.y);
+
+            if(inbounds(p2) && inbounds(p3) && peekc(p2) == '#' && peekc(p3) == '#') {
+                eprintln("found square");
+                squarec++;
+            }
+            eprintln();
         }
 
         if(p1.x + 1 < width)
