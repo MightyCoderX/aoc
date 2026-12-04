@@ -77,7 +77,7 @@ void read_file(FILE* input_file) {
         pc = c;
     }
     content[i] = '\0';
-    DEBUG_PRINT("file read, size=%zu\n", i);
+    DEBUG_PRINT("file read, size=%zu", i);
     DEBUG_PRINT("width=%zu, height=%zu", width, height);
 }
 
