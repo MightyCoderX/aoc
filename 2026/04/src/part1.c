@@ -41,15 +41,15 @@ int color_asc(const void* a, const void* b) {
     return c1_i - c2_i;
 }
 
-bool matches(char* broken, char* ins) {
-    const size_t ins_len = strlen(ins);
-    while(*broken != '\0') {
-        for(size_t i = 0; i < strlen(broken) && i < ins_len; i++) {
-            if(broken[i] != '?' && broken[i] != ins[i]) {
+bool matches(char* barcode, char* prog) {
+    const size_t ins_len = strlen(prog);
+    while(*barcode != '\0') {
+        for(size_t i = 0; i < strlen(barcode) && i < ins_len; i++) {
+            if(barcode[i] != '?' && barcode[i] != prog[i]) {
                 return false;
             }
         }
-        broken += ins_len;
+        barcode += ins_len;
     }
 
     return true;
@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
                     // 3. check if it matches
                 }
             } else {
-                // eprintln("instruction %s matches %s", program, barcode);
+                eprintln("program %s matches barcode %s", program, barcode);
             }
 
             insc = strnlen(program, bc_len);
