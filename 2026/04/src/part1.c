@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -14,9 +15,9 @@
     X(4, 'b')                                                                                      \
     X(5, 'v')
 
-#define X(i, c) c,
-static const char colors[6] = { COLORS };
-#undef X
+// #define X(i, c) c,
+// static const char colors[6] = { COLORS };
+// #undef X
 
 size_t color_to_idx(char clr) {
     switch(clr) {
@@ -26,7 +27,7 @@ size_t color_to_idx(char clr) {
         COLORS
 #undef X
     case '?':
-        return 0;
+        return 6;
     default:
         abort();
     }
@@ -40,29 +41,11 @@ int color_asc(const void* a, const void* b) {
     return c1_i - c2_i;
 }
 
-void uniq(char* base, size_t len) {
-    char lc = '\0';
-    size_t oi = 0;
-    for(size_t i = 0; i < len; i++) {
-        char c = base[i];
-
-        if(c != lc && c != '?') {
-            base[oi++] = c;
-        }
-
-        lc = c;
-    }
-
-    base[oi] = '\0';
-}
-
 bool matches(char* broken, char* ins) {
     const size_t ins_len = strlen(ins);
     while(*broken != '\0') {
-        eprintln("checking if %s and %s match", broken, ins);
         for(size_t i = 0; i < strlen(broken) && i < ins_len; i++) {
             if(broken[i] != '?' && broken[i] != ins[i]) {
-                eprintln("%c != %c", broken[i], ins[i]);
                 return false;
             }
         }
@@ -92,38 +75,52 @@ int main(int argc, char** argv) {
     size_t total_instructions = 0;
     char barcode[16] = { 0 };
     while(fgets(barcode, sizeof(barcode), input_file) != NULL) {
+        // replace newline at end with \0
         char* nl = strrchr(barcode, '\n');
         if(nl) *nl = '\0';
-        size_t len = strnlen(barcode, sizeof(barcode));
-        eprintln("broken barcode: %s", barcode);
 
-        char instructions[16] = { 0 };
-        strncpy(instructions, barcode, len);
-        qsort(instructions, len, 1, color_asc);
-        uniq(instructions, len);
-        size_t ins_len = strnlen(instructions, len);
+        // get length of broken barcode
+        size_t bc_len = strnlen(barcode, sizeof(barcode));
+
+        // get smallest possible instruction sequence (program) comprised of the
+        // unique characters in the broken barcode by sorting the caracters in
+        // ascending rainbow color order (roygbv) then removing duplicates
+        char program[16] = { 0 };
+        strncpy(program, barcode, sizeof(program));
+
+        qsort(program, bc_len, 1, color_asc);
+        char* qm = strchr(program, '?');
+        if(qm) *qm = '\0';
+
+        size_t prog_len = strlen(program);
+        uniq(program, prog_len, 1, &prog_len);
+        program[prog_len] = '\0';
 
         size_t insc = 0;
-        if(ins_len == 0) {
+        if(prog_len == 0) {
             insc = 1;
         } else {
-            if(!matches(barcode, instructions)) {
-                for(size_t i = ins_len; i < len; i++) {
-                    //try all combinations here
+            eprintln("min prog: %s", program);
+            if(!matches(barcode, program)) {
+                for(size_t i = prog_len; i < bc_len; i++) {
+                    //try all combinations here of length i here
+                    // 1. get a combo
+                    // 2. print it to the barcod len
+                    // 3. check if it matches
                 }
             } else {
-                eprintln("instruction %s matches %s", instructions, barcode);
+                // eprintln("instruction %s matches %s", program, barcode);
             }
 
-            insc = strnlen(instructions, len);
+            insc = strnlen(program, bc_len);
         }
         total_instructions += insc;
 
-        eprintln("\n");
+        // eprintln("\n");
     }
+    fclose(input_file);
 
     printf("%zu\n", total_instructions);
 
-    fclose(input_file);
     return 0;
 }
