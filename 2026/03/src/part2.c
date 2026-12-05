@@ -41,20 +41,21 @@ size_t count_rotated_squares_with_point(Point* p0) {
             float m = d / 2;
             float xm = p0->x + cos(a) * m;
             float ym = p0->y + sin(a) * m;
+            Point mp = point(ceilf(xm), ceilf(ym));
 
-            eprintln("found midpoint (%zd, %zd)", (long)ceil(xm), (long)ceil(ym));
+            eprintln("found midpoint (%zd, %zd)", mp.x, mp.y);
 
             // FIX: Same as previous FIX
-            float p2_x = xm + cos(a - M_PI_2) * m;
-            float p2_y = ym + sin(a - M_PI_2) * m;
-            p2 = point(ceil(p2_x), ceil(p2_y));
+            float p2_x = mp.x + cos(a - M_PI_2) * m;
+            float p2_y = mp.y + sin(a - M_PI_2) * m;
+            p2 = point(ceilf(p2_x), ceilf(p2_y));
 
             eprintln("found p2 (%zu, %zu)", p2.x, p2.y);
 
             // FIX: Same as previous FIX
-            float p3_x = xm - cos(a - M_PI_2) * m;
-            float p3_y = ym - sin(a - M_PI_2) * m;
-            p3 = point(ceil(p3_x), ceil(p3_y));
+            float p3_x = mp.x - cos(a - M_PI_2) * m;
+            float p3_y = mp.y - sin(a - M_PI_2) * m;
+            p3 = point(ceilf(p3_x), ceilf(p3_y));
 
             eprintln("found p3 (%zu, %zu)", p3.x, p3.y);
 
