@@ -17,14 +17,20 @@ typedef struct {
 } ChrVec;
 
 ChrVec chrvec_new(void);
+ChrVec chrvec_from_cstr(const char* str);
 void chrvec_extend(ChrVec* vec, size_t amount);
+ChrVec chrvec_dup(ChrVec* vec);
+
 void chrvec_push(ChrVec* vec, char c);
 char chrvec_pop(ChrVec* vec);
+
 void chrvec_cat(ChrVec* vec, const char* str);
 bool chrvec_contains(ChrVec* vec, char needle);
+
 char chrvec_get(ChrVec* vec, long idx);
 void chrvec_set(ChrVec* vec, char* str);
 void chrvec_tr_chr(ChrVec* vec, char c1, char c2);
+
 void chrvec_print(ChrVec* vec);
 void chrvec_free(ChrVec* vec);
 
@@ -41,6 +47,26 @@ ChrVec chrvec_new(void) {
     return vec;
 }
 
+ChrVec chrvec_from_cstr(const char* str) {
+    size_t len = strlen(str);
+    ChrVec vec = {
+        .len = len,
+        .capacity = (len + 1) * 2,
+        .chars = NULL,
+    };
+
+    vec.chars = malloc(vec.capacity);
+    assert(vec.chars != NULL && "Buy more RAM");
+    memcpy(vec.chars, str, len);
+    vec.chars[len] = '\0';
+
+    return vec;
+}
+
+ChrVec chrvec_dup(ChrVec* vec) {
+    return chrvec_from_cstr(vec->chars);
+}
+
 void chrvec_extend(ChrVec* vec, size_t amount) {
     vec->capacity += amount;
     vec->capacity = ceil((float)vec->capacity * 1.5);
@@ -49,6 +75,11 @@ void chrvec_extend(ChrVec* vec, size_t amount) {
 }
 
 void chrvec_push(ChrVec* vec, char c) {
+    if(!(vec->len < vec->capacity)) {
+        eprintln("bad vec %p: len=%zu cap=%zu chars=%p\n", (void*)vec, vec->len, vec->capacity,
+            (void*)vec->chars);
+        abort();
+    }
     if(vec->len + 1 >= vec->capacity) {
         chrvec_extend(vec, 1);
     }
@@ -58,6 +89,7 @@ void chrvec_push(ChrVec* vec, char c) {
 }
 
 char chrvec_pop(ChrVec* vec) {
+    assert(vec->len < vec->capacity);
     if(vec->len == 0) return '\0';
     char c = vec->chars[--vec->len];
     vec->chars[vec->len] = '\0';
@@ -65,13 +97,14 @@ char chrvec_pop(ChrVec* vec) {
 }
 
 void chrvec_cat(ChrVec* vec, const char* str) {
+    assert(vec->len < vec->capacity);
     int len = strlen(str);
     if(vec->len + len >= vec->capacity) {
         chrvec_extend(vec, len + 1);
     }
     memcpy(vec->chars + vec->len, str, len);
     vec->len += len;
-    vec->chars[vec->len + 1] = '\0';
+    vec->chars[vec->len] = '\0';
 }
 
 #define chrvec_catf(vec, fmt, ...)                                                                 \
@@ -114,7 +147,8 @@ void chrvec_set(ChrVec* vec, char* str) {
         chrvec_extend(vec, len);
     }
 
-    strncpy(vec->chars, str, len);
+    memcpy(vec->chars, str, len);
+    vec->chars[len] = '\0';
     vec->len = len;
 }
 
@@ -138,9 +172,11 @@ void chrvec_tr_chr(ChrVec* vec, char c1, char c2) {
 
 void chrvec_print(ChrVec* vec) {
     eprintf("[");
-    for(size_t i = 0; i < vec->len; i++) {
-        printf("'%c'", vec->chars[i]);
-        if(i < vec->len - 1) printf(", ");
+    if(vec->chars) {
+        for(size_t i = 0; i < vec->len; i++) {
+            printf("'%c'", vec->chars[i]);
+            if(i < vec->len - 1) printf(", ");
+        }
     }
     printf("]\n");
 }

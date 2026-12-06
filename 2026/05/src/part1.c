@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <ctype.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -90,7 +91,6 @@ void parse_file(FILE* input_file, Operation* ops, int* opind) {
     Operation op = { 0 };
     while((c = getc(input_file)) != EOF) {
         if(isdigit(c)) {
-            eprintln("got digit '%c'\n", c);
             if(i == 0) {
                 op.n1 = toint(c);
                 i++;
@@ -145,7 +145,7 @@ int eval_operation(ChrVec* value, Operation* op) {
     case PSH:
         v = atoi(value->chars);
         if(v == 0) {
-            value->len--;
+            chrvec_pop(value);
         }
         chrvec_push(value, tochr(op->n1));
         break;
@@ -182,8 +182,7 @@ int eval_operation(ChrVec* value, Operation* op) {
 }
 
 int eval_program(Program prog) {
-    ChrVec value = chrvec_new();
-    chrvec_push(&value, '0');
+    ChrVec value = chrvec_from_cstr("0");
 
     for(int i = 0; i < prog.nops; i++) {
         Operation* op = &prog.ops[i];
@@ -207,50 +206,51 @@ struct OpCombo calculate_combo(Operation* possible_ops, int opind, int n) {
     struct OpCombo combo = { 0 };
     combo.n = n;
 
-    eprintln("calculate_combo n=%d", n);
-
-    ChrVec value = chrvec_new();
-    chrvec_push(&value, '0');
+    ChrVec display_value = chrvec_from_cstr("0");
 
     for(int i = 0; i < opind; i++) {
         Operation op1 = possible_ops[i];
-        eprintf("op1 = ");
-        print_op(&op1);
-        eprintln();
-        int v = eval_operation(&value, &op1);
+        int v = eval_operation(&display_value, &op1);
         combo.op1 = op1;
         if(v == n) {
             goto end;
         }
 
         for(int j = 0; j < opind; j++) {
+            ChrVec old_val = chrvec_dup(&display_value);
             Operation op2 = possible_ops[j];
-            int v = eval_operation(&value, &op2);
+            int v = eval_operation(&display_value, &op2);
             combo.op2 = op2;
             if(v == n) {
                 goto end;
             }
 
             for(int k = 0; k < opind; k++) {
+                ChrVec old_val = chrvec_dup(&display_value);
                 Operation op3 = possible_ops[k];
-                int v = eval_operation(&value, &op3);
+                int v = eval_operation(&display_value, &op3);
                 combo.op3 = op3;
                 if(v == n) {
                     goto end;
                 }
+
+                chrvec_free(&display_value);
+                display_value = old_val;
             }
+            chrvec_free(&display_value);
+            display_value = old_val;
         }
+        chrvec_set(&display_value, "0");
     }
 
+    assert(combo.op1.type == NIL && combo.op2.type == NIL && combo.op3.type == NIL);
+
 end:
-    eprintf("value={\n  len: %zu\n  chars: ", value.len);
-    chrvec_print(&value);
-    eprintln("}");
 
     // if(combo.op1.type != NIL) {
     //     assert(atoi(value.chars) == n);
     // }
-    chrvec_free(&value);
+    chrvec_free(&display_value);
 
     return combo;
 }
@@ -280,10 +280,21 @@ int main(int argc, char** argv) {
     }
 
     Operation possible_ops[100] = { 0 };
-    int opind = 0;
+
+    // skip to have nil at the beginning, works cause possible_ops is 0 initialized
+    int opind = 1;
+    // nil at the beginning makes it so numbers
+    // which don't need any operations (only zero)
+    // get found at the start
 
     parse_file(input_file, possible_ops, &opind);
+
+    // skip to have nil at the end, works cause possible_ops is 0 initialized
     opind++;
+    // nil at the end makes it so whenever no combination
+    // is found for a number the operations of the combo
+    // automatically end up NIL type, so
+
     eprintf("possible ops: \n\t");
     print_ops(possible_ops, opind);
 
@@ -323,8 +334,6 @@ int main(int argc, char** argv) {
         sum += op_count_numbers(&combo.op2);
         sum += op_count_numbers(&combo.op3);
         sum += 1; // count combo.n
-
-        if(n == 3) break;
     }
     printf("%d\n", sum);
 
