@@ -217,28 +217,32 @@ struct OpCombo calculate_combo(Operation* possible_ops, int opind, int n) {
         }
 
         for(int j = 0; j < opind; j++) {
-            ChrVec old_val = chrvec_dup(&display_value);
+            ChrVec old_val1 = chrvec_dup(&display_value);
             Operation op2 = possible_ops[j];
             int v = eval_operation(&display_value, &op2);
             combo.op2 = op2;
             if(v == n) {
+                chrvec_free(&old_val1);
                 goto end;
             }
 
             for(int k = 0; k < opind; k++) {
-                ChrVec old_val = chrvec_dup(&display_value);
+                ChrVec old_val2 = chrvec_dup(&display_value);
                 Operation op3 = possible_ops[k];
                 int v = eval_operation(&display_value, &op3);
                 combo.op3 = op3;
                 if(v == n) {
+                    chrvec_free(&old_val1);
+                    chrvec_free(&old_val2);
                     goto end;
                 }
 
                 chrvec_free(&display_value);
-                display_value = old_val;
+                display_value = old_val2;
             }
+
             chrvec_free(&display_value);
-            display_value = old_val;
+            display_value = old_val1;
         }
         chrvec_set(&display_value, "0");
     }
@@ -247,28 +251,16 @@ struct OpCombo calculate_combo(Operation* possible_ops, int opind, int n) {
 
 end:
 
-    // if(combo.op1.type != NIL) {
-    //     assert(atoi(value.chars) == n);
-    // }
+    if(combo.op1.type != NIL) {
+        assert(atoi(display_value.chars) == n);
+    }
     chrvec_free(&display_value);
 
     return combo;
 }
 
-int op_count_numbers(Operation* op) {
-    switch(op->type) {
-    case POP:
-    case OCT:
-    case NIL:
-        return 0;
-        break;
-    case PSH:
-    case MUL:
-    case DIV:
-        return 1;
-    case SED:
-        return 2;
-    }
+int op_sum_numbers(Operation* op) {
+    return op->n1 + op->n2;
 }
 
 int main(int argc, char** argv) {
@@ -314,13 +306,25 @@ int main(int argc, char** argv) {
     // assert(res == 4);
     // eprintln("%d", res);
 
+    // TODO: Invert logic, find all numbers through evaluating all combinations
+    // and to evaluate them maybe it's better to have 3 separate loops
+    // one for 1 ops one for 2 and 1 for 3
+
     int sum = 0;
+    int max_times = 0;
     for(int n = 0;; n++) {
         struct OpCombo combo = calculate_combo(possible_ops, opind, n);
 
         // no combo found for n
         if(combo.op1.type == NIL && n > 0) {
             assert(combo.op2.type == NIL && combo.op3.type == NIL);
+            max_times++;
+
+            // HACK: lol
+            if(max_times == 1000) {
+                break;
+            }
+
             continue;
         }
 
@@ -330,10 +334,10 @@ int main(int argc, char** argv) {
         print_op(&combo.op3);
         eprintln();
 
-        sum += op_count_numbers(&combo.op1);
-        sum += op_count_numbers(&combo.op2);
-        sum += op_count_numbers(&combo.op3);
-        sum += 1; // count combo.n
+        sum += op_sum_numbers(&combo.op1);
+        sum += op_sum_numbers(&combo.op2);
+        sum += op_sum_numbers(&combo.op3);
+        sum += n; // count combo.n
     }
     printf("%d\n", sum);
 
