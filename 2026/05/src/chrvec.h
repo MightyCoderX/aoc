@@ -75,11 +75,7 @@ void chrvec_extend(ChrVec* vec, size_t amount) {
 }
 
 void chrvec_push(ChrVec* vec, char c) {
-    if(!(vec->len < vec->capacity)) {
-        eprintln("bad vec %p: len=%zu cap=%zu chars=%p\n", (void*)vec, vec->len, vec->capacity,
-            (void*)vec->chars);
-        abort();
-    }
+    assert(vec->len < vec->capacity);
     if(vec->len + 1 >= vec->capacity) {
         chrvec_extend(vec, 1);
     }
