@@ -18,7 +18,7 @@ typedef struct {
 
 ChrVec chrvec_new(void);
 void chrvec_extend(ChrVec* vec, size_t amount);
-void chrvec_append(ChrVec* vec, char c);
+void chrvec_push(ChrVec* vec, char c);
 char chrvec_pop(ChrVec* vec);
 void chrvec_cat(ChrVec* vec, const char* str);
 bool chrvec_contains(ChrVec* vec, char needle);
@@ -48,7 +48,7 @@ void chrvec_extend(ChrVec* vec, size_t amount) {
     assert(vec->chars != NULL && "Buy more RAM");
 }
 
-void chrvec_append(ChrVec* vec, char c) {
+void chrvec_push(ChrVec* vec, char c) {
     if(vec->len + 1 >= vec->capacity) {
         chrvec_extend(vec, 1);
     }
@@ -58,6 +58,7 @@ void chrvec_append(ChrVec* vec, char c) {
 }
 
 char chrvec_pop(ChrVec* vec) {
+    if(vec->len == 0) return '\0';
     char c = vec->chars[--vec->len];
     vec->chars[vec->len] = '\0';
     return c;

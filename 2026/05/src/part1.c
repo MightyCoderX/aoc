@@ -14,6 +14,7 @@
     exit(1)
 
 #define OPERATIONS                                                                                 \
+    X("NIL", NIL)                                                                                  \
     X("PSH", PSH)                                                                                  \
     X("MUL", MUL)                                                                                  \
     X("DIV", DIV)                                                                                  \
@@ -45,19 +46,19 @@ const char* optype_to_str(OpType t) {
     return "INVALID";
 }
 
-void print_op(Operation op) {
-    switch(op.type) {
+void print_op(Operation* op) {
+    switch(op->type) {
     case PSH:
-        eprintf("[%d]", op.n1);
+        eprintf("[%d]", op->n1);
         break;
     case MUL:
-        eprintf("[*%d]", op.n1);
+        eprintf("[*%d]", op->n1);
         break;
     case DIV:
-        eprintf("[/%d]", op.n1);
+        eprintf("[/%d]", op->n1);
         break;
     case SED:
-        eprintf("[%d->%d]", op.n1, op.n2);
+        eprintf("[%d->%d]", op->n1, op->n2);
         break;
     case OCT:
         eprintf("[oct]");
@@ -65,16 +66,22 @@ void print_op(Operation op) {
     case POP:
         eprintf("[bksp]");
         break;
+    case NIL:
+        break;
     }
 }
 
 void print_ops(Operation* ops, int size) {
     for(int i = 0; i < size; i++) {
-        print_op(ops[i]);
+        print_op(&ops[i]);
         eprintf(" ");
     }
     eprintln();
 }
+
+#define tochr(digit) ((char)(digit + '0'))
+#define toint(chr) ((int)(chr - '0'))
+#define atoi(str) strtol(str, NULL, 10)
 
 void parse_file(FILE* input_file, Operation* ops, int* opind) {
     *opind = 0;
@@ -83,15 +90,20 @@ void parse_file(FILE* input_file, Operation* ops, int* opind) {
     Operation op = { 0 };
     while((c = getc(input_file)) != EOF) {
         if(isdigit(c)) {
+            eprintln("got digit '%c'\n", c);
             if(i == 0) {
-                op.n1 = c - '0';
+                op.n1 = toint(c);
                 i++;
             } else if(i == 1) {
-                op.n2 = c - '0';
+                op.n2 = toint(c);
                 i++;
             } else {
                 eprintln("c='%c', pos=%ld", c, ftell(input_file));
                 UNREACHABLE("cannot have more than 2 digits for button");
+            }
+
+            if(op.type == NIL) {
+                op.type = PSH;
             }
         } else if(c == ']') {
             i = 0;
@@ -127,45 +139,56 @@ typedef struct {
     int nops;
 } Program;
 
-#define tochr(digit) ((char)(digit + '0'))
-#define toint(chr) ((int)(chr - '0'))
-#define atoi(str) strtol(str, NULL, 10)
+int eval_operation(ChrVec* value, Operation* op) {
+    int v = -1;
+    switch(op->type) {
+    case PSH:
+        v = atoi(value->chars);
+        if(v == 0) {
+            value->len--;
+        }
+        chrvec_push(value, tochr(op->n1));
+        break;
+    case MUL:
+        v = atoi(value->chars);
+        if(v == 0) break;
+        v *= op->n1;
+        chrvec_setf(value, "%d", v);
+        break;
+    case DIV:
+        v = atoi(value->chars);
+        if(v == 0) break;
+        v /= op->n1;
+        chrvec_setf(value, "%d", v);
+        break;
+    case SED:
+        v = atoi(value->chars);
+        if(v == 0) break;
+        chrvec_tr_chr(value, tochr(op->n1), tochr(op->n2));
+        break;
+    case OCT:
+        v = atoi(value->chars);
+        if(v == 0) break;
+        chrvec_setf(value, "%o", v);
+        break;
+    case POP:
+        chrvec_pop(value);
+        break;
+    case NIL:
+        break;
+    }
 
-int interperet_program(Program prog) {
+    return atoi(value->chars);
+}
+
+int eval_program(Program prog) {
     ChrVec value = chrvec_new();
-    chrvec_append(&value, '0');
+    chrvec_push(&value, '0');
 
     for(int i = 0; i < prog.nops; i++) {
         Operation* op = &prog.ops[i];
-        int v;
-        switch(op->type) {
-        case PSH:
-            v = atoi(value.chars);
-            if(v == 0) {
-                value.len--;
-            }
-            chrvec_append(&value, tochr(op->n1));
-            break;
-        case MUL:
-            v = atoi(value.chars) * op->n1;
-            chrvec_setf(&value, "%d", v);
-            break;
-        case DIV:
-            v = atoi(value.chars) / op->n1;
-            chrvec_setf(&value, "%d", v);
-            break;
-        case SED:
-            chrvec_tr_chr(&value, tochr(op->n1), tochr(op->n2));
-            break;
-        case OCT:
-            v = atoi(value.chars);
-            chrvec_setf(&value, "%o", v);
-            break;
-        case POP:
-            chrvec_pop(&value);
-            break;
-        }
-        print_op(*op);
+        eval_operation(&value, op);
+        print_op(op);
         eprintln(" value: %s", value.chars);
     }
 
@@ -175,7 +198,78 @@ int interperet_program(Program prog) {
     return v;
 }
 
-#define arrlen(arr) (sizeof(arr) / sizeof(arr[0]))
+struct OpCombo {
+    int n;
+    Operation op1, op2, op3;
+};
+
+struct OpCombo calculate_combo(Operation* possible_ops, int opind, int n) {
+    struct OpCombo combo = { 0 };
+    combo.n = n;
+
+    eprintln("calculate_combo n=%d", n);
+
+    ChrVec value = chrvec_new();
+    chrvec_push(&value, '0');
+
+    for(int i = 0; i < opind; i++) {
+        Operation op1 = possible_ops[i];
+        eprintf("op1 = ");
+        print_op(&op1);
+        eprintln();
+        int v = eval_operation(&value, &op1);
+        combo.op1 = op1;
+        if(v == n) {
+            goto end;
+        }
+
+        for(int j = 0; j < opind; j++) {
+            Operation op2 = possible_ops[j];
+            int v = eval_operation(&value, &op2);
+            combo.op2 = op2;
+            if(v == n) {
+                goto end;
+            }
+
+            for(int k = 0; k < opind; k++) {
+                Operation op3 = possible_ops[k];
+                int v = eval_operation(&value, &op3);
+                combo.op3 = op3;
+                if(v == n) {
+                    goto end;
+                }
+            }
+        }
+    }
+
+end:
+    eprintf("value={\n  len: %zu\n  chars: ", value.len);
+    chrvec_print(&value);
+    eprintln("}");
+
+    // if(combo.op1.type != NIL) {
+    //     assert(atoi(value.chars) == n);
+    // }
+    chrvec_free(&value);
+
+    return combo;
+}
+
+int op_count_numbers(Operation* op) {
+    switch(op->type) {
+    case POP:
+    case OCT:
+    case NIL:
+        return 0;
+        break;
+    case PSH:
+    case MUL:
+    case DIV:
+        return 1;
+    case SED:
+        return 2;
+    }
+}
 
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
@@ -189,6 +283,7 @@ int main(int argc, char** argv) {
     int opind = 0;
 
     parse_file(input_file, possible_ops, &opind);
+    opind++;
     eprintf("possible ops: \n\t");
     print_ops(possible_ops, opind);
 
@@ -208,8 +303,30 @@ int main(int argc, char** argv) {
     // assert(res == 4);
     // eprintln("%d", res);
 
-    // loop through all 3 ops combinations (with repetition)
-    // of `opind' buttons (`opind' choose 3)
+    int sum = 0;
+    for(int n = 0;; n++) {
+        struct OpCombo combo = calculate_combo(possible_ops, opind, n);
+
+        // no combo found for n
+        if(combo.op1.type == NIL && n > 0) {
+            assert(combo.op2.type == NIL && combo.op3.type == NIL);
+            continue;
+        }
+
+        eprintf("%d: ", combo.n);
+        print_op(&combo.op1);
+        print_op(&combo.op2);
+        print_op(&combo.op3);
+        eprintln();
+
+        sum += op_count_numbers(&combo.op1);
+        sum += op_count_numbers(&combo.op2);
+        sum += op_count_numbers(&combo.op3);
+        sum += 1; // count combo.n
+
+        if(n == 3) break;
+    }
+    printf("%d\n", sum);
 
     fclose(input_file);
     return 0;
