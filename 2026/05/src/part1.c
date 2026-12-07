@@ -7,6 +7,7 @@
 
 #include "chrvec.h"
 #include "common.h"
+#include "intvec.h"
 
 #define streq(s1, s2) (strcmp(s1, s2) == 0)
 
@@ -197,45 +198,87 @@ int eval_program(Program prog) {
     return v;
 }
 
-struct OpCombo {
-    int n;
+typedef struct {
     Operation op1, op2, op3;
-};
+    int n;
+} OpCombo;
 
-struct OpCombo calculate_combo(Operation* possible_ops, int opind, int n) {
-    struct OpCombo combo = { 0 };
-    combo.n = n;
+typedef struct {
+    OpCombo* values;
+    int count;
+    int capacity;
+} Combinations;
 
-    ChrVec display_value = chrvec_from_cstr("0");
+void combos_push(Combinations* combos, OpCombo* opc) {
+    if(combos->count >= combos->capacity) {
+        combos->capacity *= 2;
+        combos->values = reallocarray(combos->values, combos->capacity, sizeof(combos->values[0]));
+    }
+
+    combos->values[combos->count++] = *opc;
+}
+
+void combos_insert(Combinations* combos, OpCombo* opc) {
+    for(int i = 0; i < combos->count; i++) {
+        if(combos->values[i].n == opc->n) {
+            return;
+        }
+    }
+
+    if(combos->count + 1 >= combos->capacity) {
+        combos->capacity *= 2;
+        combos->values = reallocarray(combos->values, combos->capacity, sizeof(combos->values[0]));
+    }
+
+    if(combos->count == 0) {
+        combos_push(combos, opc);
+        return;
+    }
+
+    int i = combos->count;
+    while(i > 0 && combos->values[i - 1].n > opc->n) {
+        combos->values[i] = combos->values[i - 1];
+        i--;
+    }
+
+    combos->values[i] = *opc;
+
+    combos->count++;
+}
+
+Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
+    Combinations* combos = calloc(1, sizeof(*combos));
+    combos->capacity = 10;
+    combos->count = 0;
+    combos->values = calloc(combos->capacity, sizeof(combos->values[0]));
+
+    combos_push(combos, &(OpCombo) { 0 });
 
     for(int i = 0; i < opind; i++) {
+        OpCombo combo = { 0 };
+        ChrVec display_value = chrvec_from_cstr("0");
+
         Operation op1 = possible_ops[i];
         int v = eval_operation(&display_value, &op1);
         combo.op1 = op1;
-        if(v == n) {
-            goto end;
-        }
+        combo.n = v;
+        combos_insert(combos, &combo);
 
         for(int j = 0; j < opind; j++) {
             ChrVec old_val1 = chrvec_dup(&display_value);
             Operation op2 = possible_ops[j];
             int v = eval_operation(&display_value, &op2);
             combo.op2 = op2;
-            if(v == n) {
-                chrvec_free(&old_val1);
-                goto end;
-            }
+            combo.n = v;
+            combos_insert(combos, &combo);
 
             for(int k = 0; k < opind; k++) {
                 ChrVec old_val2 = chrvec_dup(&display_value);
                 Operation op3 = possible_ops[k];
                 int v = eval_operation(&display_value, &op3);
                 combo.op3 = op3;
-                if(v == n) {
-                    chrvec_free(&old_val1);
-                    chrvec_free(&old_val2);
-                    goto end;
-                }
+                combo.n = v;
+                combos_insert(combos, &combo);
 
                 chrvec_free(&display_value);
                 display_value = old_val2;
@@ -244,23 +287,46 @@ struct OpCombo calculate_combo(Operation* possible_ops, int opind, int n) {
             chrvec_free(&display_value);
             display_value = old_val1;
         }
-        chrvec_set(&display_value, "0");
+        chrvec_free(&display_value);
     }
 
-    assert(combo.op1.type == NIL && combo.op2.type == NIL && combo.op3.type == NIL);
-
-end:
-
-    if(combo.op1.type != NIL) {
-        assert(atoi(display_value.chars) == n);
-    }
-    chrvec_free(&display_value);
-
-    return combo;
+    return combos;
 }
 
-int op_sum_numbers(Operation* op) {
-    return op->n1 + op->n2;
+void intvec_insert_sorted_unique(IntVec* vec, int n) {
+    if(intvec_contains(vec, n)) return;
+
+    if(vec->count + 1 >= vec->capacity) {
+        intvec_extend(vec);
+    }
+
+    if(vec->count == 0) {
+        intvec_push(vec, n);
+        return;
+    }
+
+    size_t i = vec->count;
+
+    while(i > 0 && vec->values[i - 1] > n) {
+        vec->values[i] = vec->values[i - 1];
+        i--;
+    }
+
+    vec->values[i] = n;
+
+    vec->count++;
+}
+
+void op_get_numbers(Operation* op, IntVec* nums) {
+    intvec_insert_sorted_unique(nums, op->n1);
+    intvec_insert_sorted_unique(nums, op->n2);
+}
+
+void combo_extract_numbers(OpCombo* cmb, IntVec* nums) {
+    op_get_numbers(&cmb->op1, nums);
+    op_get_numbers(&cmb->op2, nums);
+    op_get_numbers(&cmb->op3, nums);
+    intvec_insert_sorted_unique(nums, cmb->n);
 }
 
 int main(int argc, char** argv) {
@@ -310,35 +376,30 @@ int main(int argc, char** argv) {
     // and to evaluate them maybe it's better to have 3 separate loops
     // one for 1 ops one for 2 and 1 for 3
 
-    int sum = 0;
-    int max_times = 0;
-    for(int n = 0;; n++) {
-        struct OpCombo combo = calculate_combo(possible_ops, opind, n);
+    Combinations* combos = calculate_all_combos(possible_ops, opind);
 
-        // no combo found for n
-        if(combo.op1.type == NIL && n > 0) {
-            assert(combo.op2.type == NIL && combo.op3.type == NIL);
-            max_times++;
+    IntVec nums = intvec_new();
 
-            // HACK: lol
-            if(max_times == 1000) {
-                break;
-            }
+    for(int i = 0; i < combos->count; i++) {
+        OpCombo* combo = &combos->values[i];
 
-            continue;
-        }
-
-        eprintf("%d: ", combo.n);
-        print_op(&combo.op1);
-        print_op(&combo.op2);
-        print_op(&combo.op3);
+        eprintf("%d: ", combo->n);
+        print_op(&combo->op1);
+        print_op(&combo->op2);
+        print_op(&combo->op3);
         eprintln();
 
-        sum += op_sum_numbers(&combo.op1);
-        sum += op_sum_numbers(&combo.op2);
-        sum += op_sum_numbers(&combo.op3);
-        sum += n; // count combo.n
+        combo_extract_numbers(combo, &nums);
     }
+    free(combos->values);
+    free(combos);
+
+    int sum = 0;
+    for(size_t i = 0; i < nums.count; i++) {
+        sum += nums.values[i];
+    }
+    intvec_free(&nums);
+
     printf("%d\n", sum);
 
     fclose(input_file);
