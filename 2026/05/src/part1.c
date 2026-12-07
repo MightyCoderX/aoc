@@ -251,6 +251,7 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
     combos->capacity = 10;
     combos->count = 0;
     combos->values = calloc(combos->capacity, sizeof(combos->values[0]));
+    combos_push(combos, &(OpCombo) { 0 });
 
     for(int i = 0; i < opind; i++) {
         OpCombo combo = { 0 };
