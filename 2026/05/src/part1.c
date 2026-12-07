@@ -252,8 +252,6 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
     combos->count = 0;
     combos->values = calloc(combos->capacity, sizeof(combos->values[0]));
 
-    combos_push(combos, &(OpCombo) { 0 });
-
     for(int i = 0; i < opind; i++) {
         OpCombo combo = { 0 };
         ChrVec display_value = chrvec_from_cstr("0");
@@ -338,20 +336,9 @@ int main(int argc, char** argv) {
     }
 
     Operation possible_ops[100] = { 0 };
-
-    // skip to have nil at the beginning, works cause possible_ops is 0 initialized
-    int opind = 1;
-    // nil at the beginning makes it so numbers
-    // which don't need any operations (only zero)
-    // get found at the start
+    int opind = 0;
 
     parse_file(input_file, possible_ops, &opind);
-
-    // skip to have nil at the end, works cause possible_ops is 0 initialized
-    opind++;
-    // nil at the end makes it so whenever no combination
-    // is found for a number the operations of the combo
-    // automatically end up NIL type, so
 
     eprintf("possible ops: \n\t");
     print_ops(possible_ops, opind);
