@@ -357,8 +357,8 @@ int main(int argc, char** argv) {
     //
     // Program prog = { ops1, arrlen(ops1) };
     // int res = eval_program(prog);
-    // assert(res == 4);
     // eprintln("%d", res);
+    // assert(res == 4);
     // exit(69);
 
     // TODO: Invert logic, find all numbers through evaluating all combinations
