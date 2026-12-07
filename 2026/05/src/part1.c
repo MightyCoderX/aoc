@@ -22,7 +22,8 @@
     X("DIV", DIV)                                                                                  \
     X("SED", SED)                                                                                  \
     X("OCT", OCT)                                                                                  \
-    X("POP", POP)
+    X("POP", POP)                                                                                  \
+    X("OUT", OUT)
 
 typedef enum {
 #define X(_, label) label,
@@ -67,6 +68,9 @@ void print_op(Operation* op) {
         break;
     case POP:
         eprintf("[bksp]");
+        break;
+    case OUT:
+        eprintf("[print]");
         break;
     case NIL:
         break;
@@ -174,6 +178,9 @@ int eval_operation(ChrVec* value, Operation* op) {
         break;
     case POP:
         chrvec_pop(value);
+        break;
+    case OUT:
+        printf("%s\n", value->chars);
         break;
     case NIL:
         break;
@@ -344,7 +351,7 @@ int main(int argc, char** argv) {
     eprintf("possible ops: \n\t");
     print_ops(possible_ops, opind);
 
-    // NOTE: simple test of all instructions, should output 4
+    // NOTE: simple test of all instructions, should output 4 then 255
     //
     // Operation ops1[] = {
     //     { PSH, 9 },
@@ -353,12 +360,18 @@ int main(int argc, char** argv) {
     //     { SED, 2, 8 },
     //     { DIV, 2 },
     //     { POP },
+    //     { OUT },
+    //     { POP },
+    //     { PSH, 1 },
+    //     { PSH, 2 },
+    //     { PSH, 3 },
+    //     { OCT },
+    //     { OCT },
+    //     { OUT },
     // };
     //
     // Program prog = { ops1, arrlen(ops1) };
-    // int res = eval_program(prog);
-    // eprintln("%d", res);
-    // assert(res == 4);
+    // eval_program(prog);
     // exit(69);
 
     // TODO: Invert logic, find all numbers through evaluating all combinations
