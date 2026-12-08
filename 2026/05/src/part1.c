@@ -261,6 +261,23 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
         ChrVec display_value = chrvec_from_cstr("0");
 
         Operation op1 = possible_ops[i];
+
+        switch(op1.type) {
+        case NIL:
+        case MUL:
+        case DIV:
+        case SED:
+        case OCT:
+        case POP:
+            // skip combos that start with operations that don't do
+            // anything when display_value is 0
+            chrvec_free(&display_value);
+            continue;
+        case PSH:
+        case OUT:
+            break;
+        }
+
         int v = eval_operation(&display_value, &op1);
         combo.op1 = op1;
         combo.n = v;
