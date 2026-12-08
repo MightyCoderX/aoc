@@ -172,6 +172,7 @@ int eval_operation(ChrVec* value, Operation* op) {
         chrvec_setf(value, "%o", v);
         break;
     case POP:
+        if(v == 0) break;
         chrvec_pop(value);
         break;
     case OUT:
