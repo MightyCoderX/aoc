@@ -348,6 +348,21 @@ void combo_extract_numbers(OpCombo* cmb, IntVec* nums) {
     intvec_insert_sorted_unique(nums, cmb->n);
 }
 
+bool is_valid_combo(OpCombo* combo) {
+    Program p = { .ops = (Operation*)combo, .nops = 3 };
+    int v = eval_program(p);
+
+    return v == combo->n;
+}
+
+void print_combo(OpCombo* combo) {
+    eprintf("%d: ", combo->n);
+    print_op(&combo->op1);
+    print_op(&combo->op2);
+    print_op(&combo->op3);
+    eprintln();
+}
+
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
     FILE* input_file = fopen(file_path, "r");
@@ -398,11 +413,12 @@ int main(int argc, char** argv) {
     for(int i = 0; i < combos->count; i++) {
         OpCombo* combo = &combos->values[i];
 
-        eprintf("%d: ", combo->n);
-        print_op(&combo->op1);
-        print_op(&combo->op2);
-        print_op(&combo->op3);
-        eprintln();
+        if(!is_valid_combo(combo)) {
+            eprintf("Invalid combo found ");
+            print_combo(combo);
+        }
+
+        print_combo(combo);
 
         combo_extract_numbers(combo, &nums);
     }
