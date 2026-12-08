@@ -191,8 +191,8 @@ int eval_program(Program prog) {
     for(int i = 0; i < prog.nops; i++) {
         Operation* op = &prog.ops[i];
         eval_operation(&value, op);
-        print_op(op);
-        eprintln(" value: %s", value.chars);
+        // print_op(op);
+        // eprintln(" value: %s", value.chars);
     }
 
     int v = atoi(value.chars);
