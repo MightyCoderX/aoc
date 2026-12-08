@@ -16,6 +16,5 @@
 #endif
 
 #define arrlen(arr) (sizeof(arr) / sizeof(arr[0]))
-// Common definitions & implementations here
 
 #endif // _COMMON_H
