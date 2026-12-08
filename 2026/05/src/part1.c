@@ -145,34 +145,29 @@ typedef struct {
 } Program;
 
 int eval_operation(ChrVec* value, Operation* op) {
-    int v = -1;
+    int v = atoi(value->chars);
     switch(op->type) {
     case PSH:
-        v = atoi(value->chars);
         if(v == 0) {
             chrvec_pop(value);
         }
         chrvec_push(value, tochr(op->n1));
         break;
     case MUL:
-        v = atoi(value->chars);
         if(v == 0) break;
         v *= op->n1;
         chrvec_setf(value, "%d", v);
         break;
     case DIV:
-        v = atoi(value->chars);
         if(v == 0) break;
         v /= op->n1;
         chrvec_setf(value, "%d", v);
         break;
     case SED:
-        v = atoi(value->chars);
         if(v == 0) break;
         chrvec_tr_chr(value, tochr(op->n1), tochr(op->n2));
         break;
     case OCT:
-        v = atoi(value->chars);
         if(v == 0) break;
         chrvec_setf(value, "%o", v);
         break;
