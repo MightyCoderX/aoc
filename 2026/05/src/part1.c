@@ -215,7 +215,7 @@ typedef struct {
 void combos_push(Combinations* combos, OpCombo* opc) {
     if(combos->count >= combos->capacity) {
         combos->capacity *= 2;
-        combos->values = reallocarray(combos->values, combos->capacity, sizeof(combos->values[0]));
+        combos->values = realloc(combos->values, combos->capacity * sizeof(combos->values[0]));
     }
 
     combos->values[combos->count++] = *opc;
@@ -230,7 +230,7 @@ void combos_insert(Combinations* combos, OpCombo* opc) {
 
     if(combos->count + 1 >= combos->capacity) {
         combos->capacity *= 2;
-        combos->values = reallocarray(combos->values, combos->capacity, sizeof(combos->values[0]));
+        combos->values = realloc(combos->values, combos->capacity * sizeof(combos->values[0]));
     }
 
     if(combos->count == 0) {

@@ -44,7 +44,7 @@ IntVec intvec_new(void) {
 
 void intvec_extend(IntVec* vec) {
     vec->capacity = ceil((float)vec->capacity * 1.5);
-    vec->values = reallocarray(vec->values, vec->capacity, sizeof(*vec->values));
+    vec->values = realloc(vec->values, vec->capacity * sizeof(*vec->values));
     assert(vec->values != NULL && "Buy more RAM");
 }
 
