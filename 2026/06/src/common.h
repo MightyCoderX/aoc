@@ -7,14 +7,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define eprintln(fmt, ...) fprintf(stderr, fmt "\n", ##__VA_ARGS__)
+#define eprintf(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__)
+#define eprintln(fmt, ...) eprintf(fmt "\n", ##__VA_ARGS__)
+#define PANIC(fmt, ...)                                                                            \
+    do {                                                                                           \
+        eprintln("PANIC: %s():%d: " fmt, __func__, __LINE__, ##__VA_ARGS__);                       \
+        abort();                                                                                   \
+    } while(0)
+
 #ifndef RELEASE
 #define DEBUG_PRINT(fmt, ...) eprintln(fmt, ##__VA_ARGS__)
 #else
 #define DEBUG_PRINT(fmt, ...)
 #endif
 
-#define foreach(type, el, arr, nmemb) for(type* el = arr; el <= &arr[nmemb - 1]; el++)
+#define arrlen(arr) (sizeof(arr) / sizeof(arr[0]))
 
 typedef struct {
     int id;
@@ -34,7 +41,7 @@ typedef struct {
 } Graph;
 
 Graph graph_new();
-void graph_add_node(Graph* g, int id);
+GNode* graph_add_node(Graph* g, int id);
 void graph_add_edge(Graph* g, int id_a, int id_b);
 
 bool graph_has_node(Graph* g, int id);
@@ -42,6 +49,8 @@ bool graph_has_edge(Graph* g, int id_a, int id_b);
 
 GNode* graph_get_node_by_id(Graph* g, int id);
 GNode* graph_get_center(Graph* g);
+
+void graph_print(const Graph* g);
 void graph_free(Graph* g);
 
 /* Implementations */
@@ -72,8 +81,8 @@ void gnode_add_adj_id(GNode* n, int id) {
 }
 bool gnode_has_adj_id(GNode* n, int id) {
     assert(n != NULL);
-    foreach(int, o_id, n->adj_ids, n->adj_count) {
-        if(*o_id == id) return true;
+    for(size_t i = 0; i < n->adj_count; i++) {
+        if(n->adj_ids[i] == id) return true;
     }
     return false;
 }
@@ -86,7 +95,7 @@ void gnode_free(GNode* n) {
 Graph graph_new() {
     Graph g = {
         .nodes = NULL,
-        .node_capacity = 100,
+        .node_capacity = 4096,
         .node_count = 0,
     };
 
@@ -105,27 +114,32 @@ void graph_nodes_extend(Graph* g, size_t amount) {
 
 bool graph_has_node(Graph* g, int id) {
     assert(g != NULL);
-    foreach(GNode, n, g->nodes, g->node_count) {
+    for(size_t i = 0; i < g->node_count; i++) {
+        GNode* n = &g->nodes[i];
         if(n->id == id) return true;
     }
 
     return false;
 }
 
-void graph_add_node(Graph* g, int id) {
+GNode* graph_add_node(Graph* g, int id) {
     assert(g != NULL);
-    if(graph_has_node(g, id)) return;
+    GNode* ex = graph_get_node_by_id(g, id);
+    if(ex) return ex;
 
     if(g->node_count >= g->node_capacity) {
         graph_nodes_extend(g, 1);
     }
 
     g->nodes[g->node_count++] = gnode_new(id);
+
+    return &g->nodes[g->node_count - 1];
 }
 
 GNode* graph_get_node_by_id(Graph* g, int id) {
     assert(g != NULL);
-    foreach(GNode, n, g->nodes, g->node_count) {
+    for(size_t i = 0; i < g->node_count; i++) {
+        GNode* n = &g->nodes[i];
         if(n->id == id) {
             return n;
         }
@@ -136,6 +150,7 @@ GNode* graph_get_node_by_id(Graph* g, int id) {
 bool graph_has_edge(Graph* g, int id_a, int id_b) {
     assert(g != NULL);
     GNode* a = graph_get_node_by_id(g, id_a);
+    if(!a) return false;
 
     for(size_t i = 0; i < a->adj_count; i++) {
         GNode* candidate = graph_get_node_by_id(g, a->adj_ids[i]);
@@ -149,15 +164,20 @@ void graph_add_edge(Graph* g, int id_a, int id_b) {
     GNode* a = graph_get_node_by_id(g, id_a);
     GNode* b = graph_get_node_by_id(g, id_b);
 
-    if(a) gnode_add_adj_id(a, id_b);
-    if(b) gnode_add_adj_id(b, id_a);
+    if(!a) a = graph_add_node(g, id_a);
+    if(!b) b = graph_add_node(g, id_b);
+
+    gnode_add_adj_id(a, id_b);
+    gnode_add_adj_id(b, id_a);
 }
 
 GNode* graph_get_center(Graph* g) {
     assert(g != NULL);
     GNode* center = &g->nodes[0];
-    size_t max_adjs = center->adj_capacity;
-    foreach(GNode, n, g->nodes, g->node_count) {
+    size_t max_adjs = center->adj_count;
+
+    for(size_t i = 0; i < g->node_count; i++) {
+        GNode* n = &g->nodes[i];
         if(n->adj_count > max_adjs) {
             max_adjs = n->adj_count;
             center = n;
@@ -166,8 +186,23 @@ GNode* graph_get_center(Graph* g) {
     return center;
 }
 
+void graph_print(const Graph* g) {
+    for(size_t i = 0; i < g->node_count; i++) {
+        GNode* n = &g->nodes[i];
+        eprintf("%d-", n->id);
+        for(size_t j = 0; j < n->adj_count; j++) {
+            eprintf("%d", n->adj_ids[j]);
+            if(j < n->adj_count - 1) {
+                eprintf(",");
+            }
+        }
+        eprintln();
+    }
+}
+
 void graph_free(Graph* g) {
-    foreach(GNode, n, g->nodes, g->node_count) {
+    for(size_t i = 0; i < g->node_count; i++) {
+        GNode* n = &g->nodes[i];
         gnode_free(n);
     }
     free(g->nodes);
