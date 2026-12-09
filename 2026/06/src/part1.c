@@ -1,8 +1,10 @@
 #include <assert.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "common.h"
+#include "graph.h"
 
 #define atoi(str) strtol(str, NULL, 10)
 
