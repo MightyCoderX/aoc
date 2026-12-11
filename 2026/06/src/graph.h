@@ -4,10 +4,13 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "common.h"
+#include "hashmap.h"
+#include "queue.h"
 
 typedef struct {
     int id;
@@ -21,9 +24,7 @@ bool gnode_has_adj_id(GNode* n, int id);
 void gnode_free(GNode** n);
 
 typedef struct {
-    GNode** nodes;
-    size_t node_count;
-    size_t node_capacity;
+    HMap nodes;
 } Graph;
 
 Graph graph_new();
@@ -33,8 +34,7 @@ void graph_add_edge(Graph* g, int id_a, int id_b);
 bool graph_has_node(Graph* g, int id);
 bool graph_has_edge(Graph* g, int id_a, int id_b);
 
-GNode* graph_get_node_by_id(Graph* g, int id);
-GNode* graph_get_center(Graph* g);
+int graph_get_distance(Graph* g, int id_src, int id_dst);
 
 void graph_print(const Graph* g);
 void graph_free(Graph* g);
@@ -64,6 +64,7 @@ void gnode_add_adj_id(GNode* n, int id) {
 
     n->adj_ids[n->adj_count++] = id;
 }
+
 bool gnode_has_adj_id(GNode* n, int id) {
     assert(n != NULL);
     for(size_t i = 0; i < n->adj_count; i++) {
@@ -80,67 +81,30 @@ void gnode_free(GNode** n) {
 }
 
 Graph graph_new() {
-    Graph g = {
-        .nodes = NULL,
-        .node_capacity = 128,
-        .node_count = 0,
-    };
-
-    g.nodes = calloc(g.node_capacity, sizeof(*g.nodes));
-    assert(g.nodes != NULL && "Buy more RAM lol");
+    Graph g = { 0 };
+    hmap_init(&g.nodes, 128);
 
     return g;
 }
 
-void graph_nodes_extend(Graph* g, size_t amount) {
-    assert(g != NULL);
-    g->node_capacity *= 2;
-    g->node_capacity += amount;
-    g->nodes = realloc(g->nodes, g->node_capacity * sizeof(*g->nodes));
-}
-
-bool graph_has_node(Graph* g, int id) {
-    assert(g != NULL);
-    for(size_t i = 0; i < g->node_count; i++) {
-        GNode* n = g->nodes[i];
-        if(n->id == id) return true;
-    }
-
-    return false;
-}
-
 GNode* graph_add_node(Graph* g, int id) {
     assert(g != NULL);
-    GNode* ex = graph_get_node_by_id(g, id);
+    GNode* ex = hmap_get(&g->nodes, id);
     if(ex) return ex;
 
-    if(g->node_count >= g->node_capacity) {
-        graph_nodes_extend(g, 1);
-    }
+    GNode* new_node = gnode_new(id);
+    hmap_set(&g->nodes, id, new_node);
 
-    g->nodes[g->node_count++] = gnode_new(id);
-
-    return g->nodes[g->node_count - 1];
+    return new_node;
 }
 
-GNode* graph_get_node_by_id(Graph* g, int id) {
-    assert(g != NULL);
-    for(size_t i = 0; i < g->node_count; i++) {
-        GNode* n = g->nodes[i];
-        if(n->id == id) {
-            return n;
-        }
-    }
-
-    return NULL;
-}
 bool graph_has_edge(Graph* g, int id_a, int id_b) {
     assert(g != NULL);
-    GNode* a = graph_get_node_by_id(g, id_a);
+    GNode* a = hmap_get(&g->nodes, id_a);
     if(!a) return false;
 
     for(size_t i = 0; i < a->adj_count; i++) {
-        GNode* candidate = graph_get_node_by_id(g, a->adj_ids[i]);
+        GNode* candidate = hmap_get(&g->nodes, a->adj_ids[i]);
         if(candidate->id == id_b) return true;
     }
     return false;
@@ -148,8 +112,8 @@ bool graph_has_edge(Graph* g, int id_a, int id_b) {
 
 void graph_add_edge(Graph* g, int id_a, int id_b) {
     assert(g != NULL);
-    GNode* a = graph_get_node_by_id(g, id_a);
-    GNode* b = graph_get_node_by_id(g, id_b);
+    GNode* a = hmap_get(&g->nodes, id_a);
+    GNode* b = hmap_get(&g->nodes, id_b);
 
     if(!a) a = graph_add_node(g, id_a);
     if(!b) b = graph_add_node(g, id_b);
@@ -158,24 +122,48 @@ void graph_add_edge(Graph* g, int id_a, int id_b) {
     gnode_add_adj_id(b, id_a);
 }
 
-GNode* graph_get_center(Graph* g) {
-    assert(g != NULL);
-    GNode* center = g->nodes[0];
-    size_t max_adjs = center->adj_count;
+int graph_get_distance(Graph* g, int id_src, int id_dst) {
+    GNode* src = hmap_get(&g->nodes, id_src);
 
-    for(size_t i = 0; i < g->node_count; i++) {
-        GNode* n = g->nodes[i];
-        if(n->adj_count > max_adjs) {
-            max_adjs = n->adj_count;
-            center = n;
+    Queue* q = queue_new();
+    queue_enqueue(q, src);
+
+    HMap dist;
+    hmap_init(&dist, 128);
+
+    hmap_set(&dist, id_src, (void*)0);
+
+    int dst_to_src_dist = -1;
+    while(!queue_is_empty(q)) {
+        QNode* qn = queue_dequeue(q);
+        GNode* u = qn->val;
+        qnode_free(&qn);
+        int u_dist = (int)(size_t)hmap_get(&dist, u->id);
+
+        if(u->id == id_dst) {
+            dst_to_src_dist = u_dist;
+            break;
+        }
+
+        for(size_t i = 0; i < u->adj_count; i++) {
+            int v_id = u->adj_ids[i];
+            if(!hmap_has(&dist, v_id)) {
+                hmap_set(&dist, v_id, (void*)(size_t)(u_dist + 1));
+                queue_enqueue(q, hmap_get(&g->nodes, v_id));
+            }
         }
     }
-    return center;
+
+    hmap_free(&dist);
+    queue_free(&q);
+
+    return dst_to_src_dist;
 }
 
 void graph_print(const Graph* g) {
-    for(size_t i = 0; i < g->node_count; i++) {
-        GNode* n = g->nodes[i];
+    for(size_t i = 0; i < g->nodes.count; i++) {
+        GNode* n = hmap_get((HMap*)&g->nodes, g->nodes.keys[i]);
+        assert(n != NULL);
         eprintf("%d-", n->id);
         for(size_t j = 0; j < n->adj_count; j++) {
             eprintf("%d", n->adj_ids[j]);
@@ -188,12 +176,11 @@ void graph_print(const Graph* g) {
 }
 
 void graph_free(Graph* g) {
-    for(size_t i = 0; i < g->node_count; i++) {
-        GNode* n = g->nodes[i];
+    for(size_t i = 0; i < g->nodes.count; i++) {
+        GNode* n = hmap_get((HMap*)&g->nodes, g->nodes.keys[i]);
         gnode_free(&n);
     }
-    free(g->nodes);
-    g->nodes = NULL;
+    hmap_free(&g->nodes);
 }
 
 #endif // _GRAPH_H_

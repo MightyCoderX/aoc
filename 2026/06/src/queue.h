@@ -12,10 +12,9 @@ typedef struct QNode QNode;
 
 struct QNode {
     void* val;
-    size_t val_size;
     QNode* next;
 };
-QNode* qnode_new(void* val, size_t val_size);
+QNode* qnode_new(void* val);
 void qnode_val_free(QNode* n); // to be defined by user
 void qnode_free(QNode** qn);
 
@@ -25,7 +24,7 @@ typedef struct {
     QNode* tail;
 } Queue;
 Queue* queue_new();
-void queue_enqueue(Queue* q, void* val, size_t val_size); // append after tail
+void queue_enqueue(Queue* q, void* val); // append after tail
 bool queue_is_empty(Queue* q);
 QNode* queue_dequeue(Queue* q); // remove from head
 void queue_print(Queue* q);
@@ -33,11 +32,10 @@ void queue_free(Queue** q);
 
 /* Implementation */
 
-QNode* qnode_new(void* val, size_t val_size) {
+QNode* qnode_new(void* val) {
     QNode* n = malloc(sizeof(*n));
 
     n->val = val;
-    n->val_size = val_size;
     n->next = NULL;
 
     return n;
@@ -61,10 +59,10 @@ bool queue_is_empty(Queue* q) {
     return q->head == q->tail && q->head == NULL;
 }
 
-void queue_enqueue(Queue* q, void* val, size_t val_size) {
+void queue_enqueue(Queue* q, void* val) {
     assert(q != NULL);
 
-    QNode* new_node = qnode_new(val, val_size);
+    QNode* new_node = qnode_new(val);
     new_node->next = NULL;
 
     if(queue_is_empty(q)) {

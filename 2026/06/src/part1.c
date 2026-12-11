@@ -4,7 +4,10 @@
 #include <stdlib.h>
 
 #include "common.h"
+#include "dynamic_array.h"
 #include "graph.h"
+#include "hashmap.h"
+#include "queue.h"
 
 #define atoi(str) strtol(str, NULL, 10)
 
@@ -18,6 +21,16 @@ int pop_int(char* buf, size_t* len) {
     *len = 0;
 
     return atoi(buf);
+}
+
+void qnode_val_free(QNode* n) {
+    (void)n;
+    // do nothing, it's a static string not in heap
+}
+
+void hmap_entry_print(HMapEntry* entry) {
+    GNode* value = entry->value;
+    eprintln("%d: %d", entry->key, value->id);
 }
 
 int main(int argc, char** argv) {
@@ -36,8 +49,9 @@ int main(int argc, char** argv) {
     GNode* node = NULL;
     State s = NODE_ID;
 
-    bool stop = false;
+    DEBUG_PRINT("Parsing file");
 
+    bool stop = false;
     while(!stop && (c = getc(input_file)) != EOF) {
         char ac;
         switch(s) {
@@ -79,10 +93,49 @@ int main(int argc, char** argv) {
             break;
         }
     }
+    DEBUG_PRINT("Parsing done");
 
     graph_print(&g);
 
-    GNode* center = graph_get_center(&g);
+    GNode** corners = da_new(corners);
+    GNode** inners = da_new(inners);
+
+    for(size_t i = 0; i < da_len(g.nodes.keys); i++) {
+        GNode* n = hmap_get(&g.nodes, g.nodes.keys[i]);
+        if(n->adj_count == 2) {
+            eprintln("found corner %d", n->id);
+            da_append(corners, n);
+        } else if(n->adj_count == 4) {
+            // eprintln("found inner %d", n->id);
+            da_append(inners, n);
+        }
+    }
+
+    eprintln("Found corners (count: %zu) and inners (count: %zu), looking for center",
+        da_len(corners), da_len(inners));
+    GNode* center = NULL;
+    for(size_t i = 0; i < da_len(inners); i++) {
+        GNode* in = inners[i];
+        eprintln("Checking inner node %d ", in->id);
+        int prev_dist = -1;
+        for(size_t j = 0; j < da_len(corners); j++) {
+            GNode* cn = corners[j];
+            int dist = graph_get_distance(&g, in->id, cn->id);
+            if(prev_dist > -1 && dist != prev_dist) {
+                prev_dist = -1;
+                break;
+            }
+            prev_dist = dist;
+        }
+        if(prev_dist > -1) {
+            center = in;
+            break;
+        }
+    }
+
+    da_free(corners);
+    da_free(inners);
+
     printf("%d\n", center->id);
 
     graph_free(&g);
