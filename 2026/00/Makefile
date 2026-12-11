@@ -12,7 +12,7 @@ DEBUG ?= 1
 ASAN ?= 1
 
 ifdef DEBUG
-CFLAGS  += -g -Og -fsanitize=undefined -fno-omit-frame-pointer
+CFLAGS  += -g3 -O0 -fsanitize=undefined -fno-omit-frame-pointer
 LDFLAGS += -fsanitize=undefined
 else
 CFLAGS += -O2 -DRELEASE
