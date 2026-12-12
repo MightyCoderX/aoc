@@ -4,6 +4,7 @@
 #include "dynamic_array.h"
 #include "hashmap.h"
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #define eprintf(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__)
@@ -38,8 +39,10 @@ typedef struct {
         x, y        \
     }
 
-#define vec2i_addi(v, x, y) vec2i((v).x + (x), (v).y + (y))
+#define vec2i_addi(v, x1, y1) vec2i((v).x + (x1), (v).y + (y1))
 #define vec2i_add(v1, v2) vec2i((v1).x + (v2).x, (v1).y + (v2).y)
+#define vec2i_div(v, d) vec2i((v).x / (d), (v).y / (d))
+#define vec2i_print(v) eprintf("(%d, %d)", (v).x, (v).y)
 
 typedef struct {
     char* origin;
@@ -246,8 +249,9 @@ void parse_file(FILE* file, HMap* map) {
             break;
         case NL:
             nc = getc(file);
-            if(nc == EOF) {
+            if(c == EOF || nc == EOF) {
                 stop = true;
+                loc = NULL;
             } else {
                 ungetc(nc, file);
                 loc = loc_new();
