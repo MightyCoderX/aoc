@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
     hmap_print(&map);
     eprintln("hmap len = %zu", map.count);
 
-    Vec2i pos = get_coords_for_loc(&map, "X");
+    Vec2i pos = get_coords_for_loc(&map, "X"); // HAH you thought
     hmap_free(&map);
 
     printf("%d,%d\n", pos.x, pos.y);
