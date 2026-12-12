@@ -1,12 +1,16 @@
 #!/usr/bin/bash
 
-# --- 1. Copy template directory -----------------------------------------------
+DAY=$1
 
-# Finds all days directories
-days=$(find . -type d -regextype egrep -regex '.*/[0-9]{2}' -printf '%f\n')
-last_day=$(echo "$days" | sort | tail -1)
-new_day=$(echo $((last_day + 1)) | xargs printf '%02d')
+if (($# < 1)); then
 
+	days=$(find . -type d -regextype egrep -regex '.*/[0-9]{2}' -printf '%f\n')
+	last_day=$(echo "$days" | sort | tail -1)
+	new_day=$(echo $((last_day + 1)) | xargs printf '%02d')
+else
+	last_day=$(($1 - 1))
+	new_day=$DAY
+fi
 echo "Creating day $new_day from template"
 
 cp -r ./00 "$new_day"
