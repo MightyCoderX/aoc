@@ -17,12 +17,6 @@ struct HMapEntry {
     HMapEntry* next;
 };
 
-typedef struct {
-    int* items;
-    size_t count;
-    size_t capacity;
-} IntList;
-
 typedef void (*hmap_free_value_t)(void* val);
 
 typedef struct {
