@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-#include "common.h"
+#include "utils/common.h"
 
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
