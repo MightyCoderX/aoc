@@ -16,13 +16,13 @@ int main(int argc, char** argv) {
 
     HMap map;
     hmap_init(&map, 128);
-    map.value_free_func = (hmap_free_value_t)ins_free;
+    map.value_free_func = (hmap_free_value_t)loc_free;
 
     parse_file(input_file, &map);
     hmap_print(&map);
     eprintln("hmap len = %zu", map.count);
 
-    Vec2i pos = get_coords_for_loc(&map, "SHOVEL");
+    Vec2i pos = get_coords_for_loc_name(&map, "SHOVEL");
     hmap_free(&map);
 
     printf("%d,%d\n", pos.x, pos.y);

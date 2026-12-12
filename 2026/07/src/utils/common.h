@@ -26,70 +26,79 @@ typedef enum {
     ABS,
     REL,
     BTW,
-} InstructionType;
+} LocationType;
 
 typedef struct {
     int x;
     int y;
 } Vec2i;
 
-Vec2i vec2i(int x, int y) {
-    return (Vec2i) { x, y };
-}
+#define vec2i(x, y) \
+    (Vec2i) {       \
+        x, y        \
+    }
+
+#define vec2i_addi(v, x, y) vec2i((v).x + (x), (v).y + (y))
+#define vec2i_add(v1, v2) vec2i((v1).x + (v2).x, (v1).y + (v2).y)
 
 typedef struct {
-    char* location;
-    InstructionType type;
+    char* origin;
+    int dx;
+    int dy;
+} RelativeLocation;
+
+typedef struct {
+    char* a;
+    char* b;
+} BetweenLocation;
+
+typedef struct {
+    char* name;
+    LocationType type;
     union {
         Vec2i abs;
-        struct {
-            char* origin;
-            int dx;
-            int dy;
-        } rel;
-        struct {
-            char* a;
-            char* b;
-        } btw;
+        RelativeLocation rel;
+        BetweenLocation btw;
     } as;
-} Instruction;
-Instruction* ins_new() {
-    Instruction* ins = malloc(sizeof(*ins));
-    memset(ins, 0, sizeof(*ins));
-    return ins;
+} Location;
+
+Location* loc_new() {
+    Location* loc = malloc(sizeof(*loc));
+    memset(loc, 0, sizeof(*loc));
+    return loc;
 }
 
-void ins_free(Instruction* ins) {
-    da_free(ins->location);
-    switch(ins->type) {
+void loc_free(Location* loc) {
+    da_free(loc->name);
+    switch(loc->type) {
     case ABS:
         break;
     case REL:
-        da_free(ins->as.rel.origin);
+        da_free(loc->as.rel.origin);
         break;
     case BTW:
-        free(ins->as.btw.a);
-        free(ins->as.btw.b);
+        free(loc->as.btw.a);
+        free(loc->as.btw.b);
         break;
     }
-    free(ins);
+    free(loc);
 }
 
 void hmap_entry_print(HMap* map, HMapEntry* entry, size_t index) {
     if(index == 0) {
         eprintln("{");
     }
-    Instruction* ins = entry->value;
+    Location* loc = entry->value;
     eprintf("    %s: ", entry->key);
-    switch(ins->type) {
+    switch(loc->type) {
     case ABS:
-        eprintf("(%d, %d)", ins->as.abs.x, ins->as.abs.y);
+        eprintf("(%d, %d)", loc->as.abs.x, loc->as.abs.y);
         break;
     case REL:
-        eprintf("(%d, %d) from %s", ins->as.rel.dx, ins->as.rel.dy, ins->as.rel.origin);
+        eprintf("(%d, %d) from %s", loc->as.rel.dx, loc->as.rel.dy, loc->as.rel.origin);
         break;
     case BTW:
-        eprintf("between %s and %s", ins->as.btw.a, ins->as.btw.b);
+        eprintf("between %s and %s", loc->as.btw.a, loc->as.btw.b);
         break;
     }
     if(index == map->count - 1) {
@@ -111,16 +120,16 @@ void skipc(FILE* file, int n) {
 
 void parse_file(FILE* file, HMap* map) {
     enum {
-        INS_NAME,
+        LOC_NAME,
         IS,
         ABS_COORDS,
         REL_COORDS,
         BTW_COORDS,
         NL,
-    } state = INS_NAME;
+    } state = LOC_NAME;
 
-    Instruction* ins = ins_new();
-    da_init(ins->location);
+    Location* loc = loc_new();
+    da_init(loc->name);
 
     char* num_str = da_new(num_str);
     char nc;
@@ -129,43 +138,39 @@ void parse_file(FILE* file, HMap* map) {
     bool stop = false;
     do {
         c = getc(file);
-        eprintln("parsing '%c' (%d), state %d", c, c, state);
         switch(state) {
-        case INS_NAME:
+        case LOC_NAME:
             if(isalpha(c)) {
-                da_append(ins->location, c);
+                da_append(loc->name, c);
             } else if(isspace(c)) {
                 state = IS;
-                da_append(ins->location, '\0');
-                hmap_set(map, ins->location, ins);
-                eprintln("parsed location name %s", ins->location);
+                da_append(loc->name, '\0');
+                hmap_set(map, loc->name, loc);
             } else {
                 PANIC("expected [A-Za-z ] got '%c'", c);
             }
             break;
         case IS:
-            eprintln("is pos: %zu", ftell(file) - 1);
             if(c != 'i') {
                 PANIC("expected 'i' got '%c'", c);
             }
             skipc(file, 2); // skip "s "
             c = getc(file);
-            eprintln("c after 'is' skip '%c'", c);
             switch(c) {
             case 'a': // "at"
-                ins->type = ABS;
+                loc->type = ABS;
                 skipc(file, 2); // skip "t "
                 state = ABS_COORDS;
                 break;
             case '-':
             case '+':
-                ins->type = REL;
-                da_init(ins->as.rel.origin);
+                loc->type = REL;
+                da_init(loc->as.rel.origin);
                 ungetc(c, file);
                 state = REL_COORDS;
                 break;
             case 'b':
-                ins->type = BTW;
+                loc->type = BTW;
                 skipc(file, strlen("etween "));
                 state = BTW_COORDS;
                 break;
@@ -176,13 +181,11 @@ void parse_file(FILE* file, HMap* map) {
                 da_append(num_str, c);
             } else if(c == ',') {
                 da_append(num_str, '\0');
-                eprintln("got abs x %s", num_str);
-                ins->as.abs.x = atoi(num_str);
+                loc->as.abs.x = atoi(num_str);
                 da_clear(num_str);
             } else if(c == '\n' || c == EOF) {
                 da_append(num_str, '\0');
-                eprintln("got abs y %s", num_str);
-                ins->as.abs.y = atoi(num_str);
+                loc->as.abs.y = atoi(num_str);
                 da_clear(num_str);
                 ungetc(c, file);
                 state = NL;
@@ -195,11 +198,11 @@ void parse_file(FILE* file, HMap* map) {
                 da_append(num_str, c);
             } else if(c == ',') {
                 da_append(num_str, '\0');
-                ins->as.rel.dx = atoi(num_str);
+                loc->as.rel.dx = atoi(num_str);
                 da_clear(num_str);
             } else if(c == ' ') {
                 da_append(num_str, '\0');
-                ins->as.rel.dy = atoi(num_str);
+                loc->as.rel.dy = atoi(num_str);
                 da_clear(num_str);
 
                 skipc(file, strlen("from "));
@@ -208,9 +211,9 @@ void parse_file(FILE* file, HMap* map) {
                     nc = getc(file);
 
                     if(isalpha(nc)) {
-                        da_append(ins->as.rel.origin, nc);
+                        da_append(loc->as.rel.origin, nc);
                     } else if(nc == '\n' || nc == EOF) {
-                        da_append(ins->as.rel.origin, '\0');
+                        da_append(loc->as.rel.origin, '\0');
                         break;
                     } else {
                         PANIC("expected [A-Za-z] got '%c'", nc);
@@ -229,11 +232,11 @@ void parse_file(FILE* file, HMap* map) {
             } else if(c == ' ') {
                 skipc(file, strlen("and "));
                 da_append(num_str, '\0');
-                ins->as.btw.a = strdup(num_str);
+                loc->as.btw.a = strdup(num_str);
                 da_clear(num_str);
             } else if(c == '\n' || c == EOF) {
                 da_append(num_str, '\0');
-                ins->as.btw.b = strdup(num_str);
+                loc->as.btw.b = strdup(num_str);
                 da_clear(num_str);
                 ungetc(c, file);
                 state = NL;
@@ -247,8 +250,8 @@ void parse_file(FILE* file, HMap* map) {
                 stop = true;
             } else {
                 ungetc(nc, file);
-                ins = ins_new();
-                state = INS_NAME;
+                loc = loc_new();
+                state = LOC_NAME;
             }
             break;
         }
@@ -257,21 +260,24 @@ void parse_file(FILE* file, HMap* map) {
     da_free(num_str);
 }
 
-Vec2i get_coords_for_loc(HMap* map, char* loc) {
-    Instruction* ins = hmap_get(map, loc);
-    eprintln("getting coords for %s", loc);
-    assert(ins != NULL);
+Vec2i get_coords_for_loc_name(HMap* map, char* loc_name) {
+    Location* loc = hmap_get(map, loc_name);
+    if(loc == NULL) {
+        return vec2i(0, 0);
+    }
 
-    switch(ins->type) {
+    switch(loc->type) {
     case ABS:
-        return ins->as.abs;
+        return loc->as.abs;
     case REL: {
-        Vec2i c = get_coords_for_loc(map, ins->as.rel.origin);
-        return vec2i(c.x + ins->as.rel.dx, c.y + ins->as.rel.dy);
+        RelativeLocation* rl = &loc->as.rel;
+        Vec2i c = get_coords_for_loc_name(map, rl->origin);
+        return vec2i(c.x + rl->dx, c.y + rl->dy);
     }
     case BTW: {
-        Vec2i a = get_coords_for_loc(map, ins->as.btw.a);
-        Vec2i b = get_coords_for_loc(map, ins->as.btw.b);
+        BetweenLocation* bl = &loc->as.btw;
+        Vec2i a = get_coords_for_loc_name(map, bl->a);
+        Vec2i b = get_coords_for_loc_name(map, bl->b);
 
         int mx = (a.x + b.x) / 2;
         int my = (a.y + b.y) / 2;
