@@ -1,0 +1,7 @@
+FOO is at 0,0
+FOO is between A and B
+BAR is between C and D
+A is +10,-20 from C
+B is +10,-20 from D
+SHOVEL is +1,-2 from BAR
+X is +1,-2 from SHOVEL
