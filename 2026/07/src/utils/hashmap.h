@@ -57,6 +57,7 @@ static unsigned long hash(char* key, size_t size) {
 static size_t hmap_key_to_index(HMap* map, char* key) {
     return hash(key, strlen(key)) % map->nbuckets;
 }
+
 HMapEntry* hmap_entry_new(HMap* map, char* key, void* value) {
     HMapEntry* new_entry = malloc(sizeof(*new_entry));
     new_entry->key = strdup(key);
@@ -150,9 +151,7 @@ void hmap_del(HMap* map, char* key) {
 
     HMapEntry* prev = NULL;
     HMapEntry* cur = map->buckets[idx];
-    HMapEntry* next = cur->next;
     while(cur != NULL) {
-        next = cur->next;
         if(strcmp(cur->key, key) == 0) {
             break;
         }
@@ -165,11 +164,15 @@ void hmap_del(HMap* map, char* key) {
     }
 
     if(prev != NULL) {
-        prev->next = next;
+        prev->next = cur->next;
     } else {
-        map->buckets[idx] = next;
+        map->buckets[idx] = cur->next;
     }
-    da_remove_val(map->keys, key);
+
+    for(size_t j = 0; j < da_len(map->keys); j++) {
+        if(strcmp(map->keys[j], key) == 0) da_remove(map->keys, j);
+    }
+
     hmap_entry_free(map, cur);
 
     map->count--;
