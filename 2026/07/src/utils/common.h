@@ -43,6 +43,7 @@ typedef struct {
 #define vec2i_add(v1, v2) vec2i((v1).x + (v2).x, (v1).y + (v2).y)
 #define vec2i_div(v, d) vec2i((v).x / (d), (v).y / (d))
 #define vec2i_print(v) eprintf("(%d, %d)", (v).x, (v).y)
+#define vec2i_eq(v1, v2) ((v1).x == (v2).x && (v1).y == (v2).y)
 
 typedef struct {
     char* origin;
