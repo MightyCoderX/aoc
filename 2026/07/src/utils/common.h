@@ -3,6 +3,7 @@
 
 #include "dynamic_array.h"
 #include "hashmap.h"
+#include <assert.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,8 +73,7 @@ Location* loc_new() {
     return loc;
 }
 
-void loc_free(Location* loc) {
-    da_free(loc->name);
+void loc_free_type_fields(Location* loc) {
     switch(loc->type) {
     case ABS:
         break;
@@ -85,6 +85,12 @@ void loc_free(Location* loc) {
         free(loc->as.btw.b);
         break;
     }
+}
+
+void loc_free(Location* loc) {
+    assert(loc != NULL);
+    da_free(loc->name);
+    loc_free_type_fields(loc);
     free(loc);
 }
 
@@ -94,16 +100,20 @@ void hmap_entry_print(HMap* map, HMapEntry* entry, size_t index) {
     }
     Location* loc = entry->value;
     eprintf("    %s: ", entry->key);
-    switch(loc->type) {
-    case ABS:
-        eprintf("(%d, %d)", loc->as.abs.x, loc->as.abs.y);
-        break;
-    case REL:
-        eprintf("(%d, %d) from %s", loc->as.rel.dx, loc->as.rel.dy, loc->as.rel.origin);
-        break;
-    case BTW:
-        eprintf("between %s and %s", loc->as.btw.a, loc->as.btw.b);
-        break;
+    if(loc != NULL) {
+        switch(loc->type) {
+        case ABS:
+            eprintf("(%d, %d)", loc->as.abs.x, loc->as.abs.y);
+            break;
+        case REL:
+            eprintf("(%d, %d) from %s", loc->as.rel.dx, loc->as.rel.dy, loc->as.rel.origin);
+            break;
+        case BTW:
+            eprintf("between %s and %s", loc->as.btw.a, loc->as.btw.b);
+            break;
+        }
+    } else {
+        eprintf("NULL");
     }
     if(index == map->count - 1) {
         eprintln("\n}");
@@ -266,6 +276,7 @@ void parse_file(FILE* file, HMap* map) {
 }
 
 Vec2i get_coords_for_loc_name(HMap* map, char* loc_name) {
+    assert(map != NULL);
     Location* loc = hmap_get(map, loc_name);
     if(loc == NULL) {
         return vec2i(0, 0);
