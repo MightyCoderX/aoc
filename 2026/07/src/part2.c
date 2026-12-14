@@ -2,6 +2,7 @@
 #include <limits.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "utils/common.h"
@@ -196,49 +197,62 @@ void parse_file(FILE* file, HMap* name_to_locs) {
     da_free(num_str);
 }
 
-void resolve_locations(HMap* name_to_loc) {
-    assert(da_len(name_to_loc->keys) == name_to_loc->count);
+void resolve_locations(HMap* name_to_locs) {
+    assert(da_len(name_to_locs->keys) == name_to_locs->count);
     bool stop = false;
     while(!stop) {
         stop = true;
-        for(size_t i = 0; i < da_len(name_to_loc->keys); i++) {
-            Location* l = hmap_get(name_to_loc, name_to_loc->keys[i]);
-            assert(l != NULL);
+        for(size_t i = 0; i < da_len(name_to_locs->keys); i++) {
+            Location** locs = hmap_get(name_to_locs, name_to_locs->keys[i]);
+            for(size_t j = 0; j < da_len(locs); j++) {
+                Location* l = locs[j];
+                assert(l != NULL);
 
-            if(l->type == REL) {
-                RelativeLocation* rl = &l->as.rel;
-                Location* o = hmap_get(name_to_loc, rl->origin);
-                if(o == NULL) {
-                    continue;
-                }
-                if(o->type != ABS) continue;
-                loc_free_type_fields(l);
-                l->type = ABS;
-                l->as.abs = vec2i_addi(o->as.abs, rl->dx, rl->dy);
-                stop = false;
-            } else if(l->type == BTW) {
-                BetweenLocation* rl = &l->as.btw;
-                Location* a = hmap_get(name_to_loc, rl->a);
-                Location* b = hmap_get(name_to_loc, rl->a);
-                if(a == NULL || b == NULL) {
-                    continue;
-                }
-                if(a->type != ABS || b->type != ABS) continue;
+                if(l->type == REL) {
+                    RelativeLocation* rl = &l->as.rel;
+                    Location** origin_locs = hmap_get(name_to_locs, rl->origin);
+                    if(origin_locs == NULL) {
+                        continue;
+                    }
+                    for(size_t k = 0; k < da_len(origin_locs); k++) {
+                        Location* o = origin_locs[k];
+                        if(o->type != ABS) continue;
+                        loc_free_type_fields(l);
+                        l->type = ABS;
+                        l->as.abs = vec2i_addi(o->as.abs, rl->dx, rl->dy);
+                        stop = false;
+                    }
+                } else if(l->type == BTW) {
+                    BetweenLocation* rl = &l->as.btw;
+                    Location** a_locs = hmap_get(name_to_locs, rl->a);
+                    Location** b_locs = hmap_get(name_to_locs, rl->b);
+                    if(a_locs == NULL || b_locs == NULL) continue;
 
-                Vec2i al_a = a->as.abs;
-                Vec2i al_b = b->as.abs;
-                Vec2i m = vec2i_div(vec2i_add(al_a, al_b), 2);
-                loc_free_type_fields(l);
-                l->type = ABS;
-                l->as.abs = m;
-                stop = false;
+                    for(size_t k = 0; k < da_len(a_locs); k++) {
+                        Location* a = a_locs[k];
+                        if(a == NULL) continue;
+                        for(size_t m = 0; m < da_len(b_locs); m++) {
+                            Location* b = b_locs[m];
+                            if(b == NULL) continue;
+                            if(a->type != ABS || b->type != ABS) continue;
+
+                            Vec2i al_a = a->as.abs;
+                            Vec2i al_b = b->as.abs;
+                            Vec2i m = vec2i_div(vec2i_add(al_a, al_b), 2);
+                            loc_free_type_fields(l);
+                            l->type = ABS;
+                            l->as.abs = m;
+                            stop = false;
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-Vec2i get_x_pos(HMap* name_to_loc) {
-    (void)name_to_loc;
+Vec2i get_x_pos(HMap* name_to_locs) {
+    (void)name_to_locs;
     return vec2i(0, 0);
 }
 
