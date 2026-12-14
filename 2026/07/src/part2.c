@@ -251,8 +251,46 @@ void resolve_locations(HMap* name_to_locs) {
     }
 }
 
+void get_path_for_loc_name(HMap* name_to_locs, char* loc_name) {
+    assert(name_to_locs != NULL);
+    Location** locs = hmap_get(name_to_locs, loc_name);
+    if(locs == NULL) {
+        // TODO: get all locs from entries that have locname in one of
+        // the locations in the value array to get all possible info
+
+        return;
+    }
+
+    for(size_t i = 0; i < da_len(locs); i++) {
+        Location* loc = locs[i];
+        switch(loc->type) {
+        case ABS: {
+            Vec2i abs = loc->as.abs;
+            eprintln("got abs coords: %s is at %d,%d", loc->name, abs.x, abs.y);
+            return;
+        }
+        case REL: {
+            RelativeLocation* rl = &loc->as.rel;
+            eprintln("got relative coords: %s is (%d,%d) from %s", loc->name, rl->dx, rl->dy,
+                rl->origin);
+            get_path_for_loc_name(name_to_locs, rl->origin);
+            return;
+        }
+        case BTW: {
+            BetweenLocation* bl = &loc->as.btw;
+            eprintln("got between coords: %s is between %s and %s", loc->name, bl->a, bl->b);
+            get_path_for_loc_name(name_to_locs, bl->a);
+            get_path_for_loc_name(name_to_locs, bl->b);
+
+            return;
+        }
+        }
+    }
+}
+
 Vec2i get_x_pos(HMap* name_to_locs) {
-    (void)name_to_locs;
+    get_path_for_loc_name(name_to_locs, "X");
+
     return vec2i(0, 0);
 }
 
