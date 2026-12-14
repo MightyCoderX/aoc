@@ -34,6 +34,7 @@ void hmap_bucket_free(HMap* map, HMapEntry* entry);
 void hmap_init(HMap* map, size_t nbuckets);
 bool hmap_has(HMap* map, char* key);
 void hmap_set(HMap* map, char* key, void* value);
+HMapEntry* hmap_get_entry(HMap* map, char* key);
 void* hmap_get(HMap* map, char* key);
 void hmap_del(HMap* map, char* key);
 void hmap_foreach(HMap* map, void (*visit)(HMap* map, HMapEntry* entry, size_t index));
@@ -132,7 +133,7 @@ bool hmap_has(HMap* map, char* key) {
     return cur != NULL;
 }
 
-void* hmap_get(HMap* map, char* key) {
+HMapEntry* hmap_get_entry(HMap* map, char* key) {
     size_t idx = hmap_key_to_index(map, key);
 
     HMapEntry* cur = map->buckets[idx];
@@ -143,7 +144,13 @@ void* hmap_get(HMap* map, char* key) {
         cur = cur->next;
     }
 
-    return cur ? cur->value : NULL;
+    return cur;
+}
+
+void* hmap_get(HMap* map, char* key) {
+    HMapEntry* entry = hmap_get_entry(map, key);
+
+    return entry ? entry->value : NULL;
 }
 
 void hmap_del(HMap* map, char* key) {
