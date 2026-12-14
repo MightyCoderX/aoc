@@ -1,3 +1,11 @@
+/*
+ * Basic String to void* hashmap implementation
+ * - fixed size backing buckets array
+ * - not dynamic thus no rehashing
+ * - list of keys to allow for easier looping
+ * - depends on my generic dynamic array library
+ */
+
 #ifndef _HASHMAP_H_
 #define _HASHMAP_H_
 
@@ -28,6 +36,7 @@ typedef struct {
 } HMap;
 
 HMapEntry* hmap_entry_new(HMap* map, char* key, void* value);
+void hmap_entry_print(HMap* map, HMapEntry* entry, size_t index);
 void hmap_entry_free(HMap* map, HMapEntry* entry);
 void hmap_bucket_free(HMap* map, HMapEntry* entry);
 
@@ -38,7 +47,6 @@ HMapEntry* hmap_get_entry(HMap* map, char* key);
 void* hmap_get(HMap* map, char* key);
 void hmap_del(HMap* map, char* key);
 void hmap_foreach(HMap* map, void (*visit)(HMap* map, HMapEntry* entry, size_t index));
-void hmap_entry_print(HMap* map, HMapEntry* entry, size_t index);
 void hmap_print(HMap* map);
 void hmap_free(HMap* map);
 
@@ -65,6 +73,7 @@ HMapEntry* hmap_entry_new(HMap* map, char* key, void* value) {
     new_entry->value = value;
     new_entry->next = NULL;
     da_append(map->keys, new_entry->key);
+    map->count++;
 
     return new_entry;
 }
@@ -99,7 +108,6 @@ void hmap_set(HMap* map, char* key, void* value) {
 
     if(map->buckets[idx] == NULL) {
         map->buckets[idx] = hmap_entry_new(map, key, value);
-        map->count++;
         return;
     }
 
@@ -115,7 +123,6 @@ void hmap_set(HMap* map, char* key, void* value) {
         cur->value = value;
     } else {
         cur->next = hmap_entry_new(map, key, value);
-        map->count++;
     }
 }
 
