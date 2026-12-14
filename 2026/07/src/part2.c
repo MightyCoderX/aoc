@@ -5,7 +5,196 @@
 #include <string.h>
 
 #include "utils/common.h"
+#include "utils/dynamic_array.h"
 #include "utils/hashmap.h"
+
+void hmap_entry_print(HMap* map, HMapEntry* entry, size_t index) {
+    if(index == 0) {
+        eprintln("{");
+    }
+    Location** locs = entry->value;
+    eprintf("    %s: [ ", entry->key);
+    for(size_t i = 0; i < da_len(locs); i++) {
+        Location* loc = locs[i];
+        if(loc != NULL) {
+            switch(loc->type) {
+            case ABS:
+                eprintf("(%d, %d)", loc->as.abs.x, loc->as.abs.y);
+                break;
+            case REL:
+                eprintf("(%d, %d) from %s", loc->as.rel.dx, loc->as.rel.dy, loc->as.rel.origin);
+                break;
+            case BTW:
+                eprintf("between %s and %s", loc->as.btw.a, loc->as.btw.b);
+                break;
+            }
+        } else {
+            eprintf("NULL");
+        }
+
+        if(i < da_len(locs) - 1) {
+            eprintf(", ");
+        }
+    }
+    eprintf(" ]");
+    if(index == map->count - 1) {
+        eprintln("\n}");
+    } else {
+        eprintln(",");
+    }
+}
+
+#define da_clear(arr)         \
+    arr[0] = '\0';            \
+    da_header(arr)->count = 0
+
+void parse_file(FILE* file, HMap* name_to_locs) {
+    enum {
+        LOC_NAME,
+        IS,
+        ABS_COORDS,
+        REL_COORDS,
+        BTW_COORDS,
+        NL,
+    } state = LOC_NAME;
+
+    Location* loc = loc_new();
+    da_init(loc->name);
+
+    char* num_str = da_new(num_str);
+    char nc;
+
+    char c;
+    bool stop = false;
+    do {
+        c = getc(file);
+        switch(state) {
+        case LOC_NAME:
+            if(isalpha(c)) {
+                da_append(loc->name, c);
+            } else if(isspace(c)) {
+                state = IS;
+                da_append(loc->name, '\0');
+                if(!hmap_has(name_to_locs, loc->name)) {
+                    hmap_set(name_to_locs, loc->name, NULL);
+                }
+                Location** locs = (Location**)hmap_get(name_to_locs, loc->name);
+                da_append(locs, loc);
+                hmap_set(name_to_locs, loc->name, locs);
+            } else {
+                PANIC("expected [A-Za-z ] got '%c'", c);
+            }
+            break;
+        case IS:
+            if(c != 'i') {
+                PANIC("expected 'i' got '%c'", c);
+            }
+            skipc(file, 2); // skip "s "
+            c = getc(file);
+            switch(c) {
+            case 'a': // "at"
+                loc->type = ABS;
+                skipc(file, 2); // skip "t "
+                state = ABS_COORDS;
+                break;
+            case '-':
+            case '+':
+                loc->type = REL;
+                da_init(loc->as.rel.origin);
+                ungetc(c, file);
+                state = REL_COORDS;
+                break;
+            case 'b':
+                loc->type = BTW;
+                skipc(file, strlen("etween "));
+                state = BTW_COORDS;
+                break;
+            }
+            break;
+        case ABS_COORDS:
+            if(isdigit(c)) {
+                da_append(num_str, c);
+            } else if(c == ',') {
+                da_append(num_str, '\0');
+                loc->as.abs.x = atoi(num_str);
+                da_clear(num_str);
+            } else if(c == '\n' || c == EOF) {
+                da_append(num_str, '\0');
+                loc->as.abs.y = atoi(num_str);
+                da_clear(num_str);
+                ungetc(c, file);
+                state = NL;
+            } else {
+                PANIC("expected [0-9\\-+,] got '%c'", c);
+            }
+            break;
+        case REL_COORDS:
+            if(isdigit(c) || c == '-' || c == '+') {
+                da_append(num_str, c);
+            } else if(c == ',') {
+                da_append(num_str, '\0');
+                loc->as.rel.dx = atoi(num_str);
+                da_clear(num_str);
+            } else if(c == ' ') {
+                da_append(num_str, '\0');
+                loc->as.rel.dy = atoi(num_str);
+                da_clear(num_str);
+
+                skipc(file, strlen("from "));
+
+                do {
+                    nc = getc(file);
+
+                    if(isalpha(nc)) {
+                        da_append(loc->as.rel.origin, nc);
+                    } else if(nc == '\n' || nc == EOF) {
+                        da_append(loc->as.rel.origin, '\0');
+                        break;
+                    } else {
+                        PANIC("expected [A-Za-z] got '%c'", nc);
+                    }
+                } while(nc != '\n' && nc != EOF);
+                ungetc(nc, file);
+                state = NL;
+            } else {
+                PANIC("expected [0-9\\,f] got '%c', at %zu", c, ftell(file) - 1);
+            }
+
+            break;
+        case BTW_COORDS:
+            if(isalpha(c)) {
+                da_append(num_str, c);
+            } else if(c == ' ') {
+                skipc(file, strlen("and "));
+                da_append(num_str, '\0');
+                loc->as.btw.a = strdup(num_str);
+                da_clear(num_str);
+            } else if(c == '\n' || c == EOF) {
+                da_append(num_str, '\0');
+                loc->as.btw.b = strdup(num_str);
+                da_clear(num_str);
+                ungetc(c, file);
+                state = NL;
+            } else {
+                PANIC("expected [A-Za-z\\n'EOF' ] got '%c', at %zu", c, ftell(file) - 1);
+            }
+            break;
+        case NL:
+            nc = getc(file);
+            if(c == EOF || nc == EOF) {
+                stop = true;
+                loc = NULL;
+            } else {
+                ungetc(nc, file);
+                loc = loc_new();
+                state = LOC_NAME;
+            }
+            break;
+        }
+    } while(!stop);
+
+    da_free(num_str);
+}
 
 void resolve_locations(HMap* name_to_loc) {
     assert(da_len(name_to_loc->keys) == name_to_loc->count);
@@ -49,7 +238,15 @@ void resolve_locations(HMap* name_to_loc) {
 }
 
 Vec2i get_x_pos(HMap* name_to_loc) {
+    (void)name_to_loc;
     return vec2i(0, 0);
+}
+
+void locs_free(Location** locs) {
+    for(size_t i = 0; i < da_len(locs); i++) {
+        loc_free(locs[i]);
+    }
+    da_free(locs);
 }
 
 int main(int argc, char** argv) {
@@ -60,21 +257,21 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    HMap name_to_loc;
-    hmap_init(&name_to_loc, 128);
-    name_to_loc.value_free_func = (hmap_free_value_t)loc_free;
+    HMap name_to_locs;
+    hmap_init(&name_to_locs, 128);
+    name_to_locs.value_free_func = (hmap_free_value_t)locs_free;
 
-    parse_file(input_file, &name_to_loc);
-    hmap_print(&name_to_loc);
-    eprintln("hmap len = %zu", name_to_loc.count);
+    parse_file(input_file, &name_to_locs);
+    // hmap_print(&name_to_locs);
+    eprintln("hmap len = %zu", name_to_locs.count);
 
-    resolve_locations(&name_to_loc);
-    hmap_print(&name_to_loc);
+    resolve_locations(&name_to_locs);
+    hmap_print(&name_to_locs);
 
-    Vec2i pos = get_x_pos(&name_to_loc);
+    Vec2i pos = get_x_pos(&name_to_locs);
     printf("%d,%d\n", pos.x, pos.y);
 
-    hmap_free(&name_to_loc);
+    hmap_free(&name_to_locs);
     fclose(input_file);
     return 0;
 }
