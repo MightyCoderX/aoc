@@ -15,17 +15,17 @@
 #endif
 
 char* content;
-size_t width = 0;
-size_t height = 0;
+int width = 0;
+int height = 0;
 
 typedef struct {
-    size_t x;
-    size_t y;
+    int x;
+    int y;
 } Point;
 
-char ipeekc(size_t x, size_t y) {
+char ipeekc(int x, int y) {
     size_t idx = y * width + x;
-    assert(idx < width * height);
+    assert(idx < (size_t)width * height);
     return content[idx];
 }
 
@@ -45,8 +45,8 @@ bool _inbounds(Point* p) {
 }
 
 void print_map(void) {
-    for(size_t y = 0; y < height; y++) {
-        for(size_t x = 0; x < width; x++) {
+    for(int y = 0; y < height; y++) {
+        for(int x = 0; x < width; x++) {
             putc(content[y * width + x], stderr);
         }
         putc('\n', stderr);
@@ -78,7 +78,7 @@ void read_file(FILE* input_file) {
     }
     content[i] = '\0';
     DEBUG_PRINT("file read, size=%zu", i);
-    DEBUG_PRINT("width=%zu, height=%zu", width, height);
+    DEBUG_PRINT("width=%d, height=%d", width, height);
 }
 
 // Counts squares that have the p0 as their top-left corner
@@ -103,8 +103,8 @@ size_t count_straight_squares_with_point(Point* p0) {
         p3 = point(p1.x, p2.y);
 
         if(inbounds(p2) && inbounds(p3) && peekc(p2) == '#' && peekc(p3) == '#') {
-            DEBUG_PRINT("found square (%zu, %zu), (%zu, %zu), (%zu, %zu), (%zu, %zu)", p0->x, p0->y,
-                p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+            DEBUG_PRINT("found square (%d, %d), (%d, %d), (%d, %d), (%d, %d)", p0->x, p0->y, p1.x,
+                p1.y, p2.x, p2.y, p3.x, p3.y);
             squarec++;
         }
     }
@@ -118,8 +118,8 @@ size_t count_squares_with_point(Point* p0);
 size_t count_squares(void) {
     DEBUG_PRINT("counting squares...");
     size_t squarec = 0;
-    for(size_t y = 0; y < height; y++) {
-        for(size_t x = 0; x < width; x++) {
+    for(int y = 0; y < height; y++) {
+        for(int x = 0; x < width; x++) {
             Point p0 = point(x, y);
             if(peekc(p0) != '#') continue;
 
