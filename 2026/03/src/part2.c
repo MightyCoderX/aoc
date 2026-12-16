@@ -1,26 +1,21 @@
 #include "common.h"
 
-#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 
-float dist(Point* p0, Point* p1) {
-    return hypotf((long)p1->x - (long)p0->x, (long)p1->y - (long)p0->y);
+int mdist(Point* p0, Point* p1) {
+    return abs(p1->x - p0->x) + abs(p1->y - p0->y);
 }
 
-float angle(Point* p0, Point* p1) {
-    return atan2((long)p1->y - (long)p0->y, (long)p1->x - (long)p0->x);
-}
-
-float deg(float rad) {
-    return (rad * 360) / (2 * M_PI);
+Point diff(Point* p0, Point* p1) {
+    return point(p1->x - p0->x, p1->y - p0->y);
 }
 
 //  0
-//     2
+//     1
 //
 // 3
-//    1
+//    2
 size_t count_rotated_squares_with_point(Point* p0) {
     Point p1, p2, p3;
     size_t squarec = 0;
@@ -28,42 +23,19 @@ size_t count_rotated_squares_with_point(Point* p0) {
     p1 = point(p0->x + 1, p0->y + 1);
     while(inbounds(p1)) {
         if(peekc(p1) == '#') {
-            float d = dist(p0, &p1);
-            float a = angle(p0, &p1);
-            float l = d / sqrtf(2);
+            Point offset = diff(p0, &p1);
 
-            eprintln(
-                "found diagonal from (%zu, %zu) to (%zu, %zu), side=%f, d=%f, angle=%f rad (%f°)",
-                p0->x, p0->y, p1.x, p1.y, l, d, a, deg(a));
+            // count only squares where p1 is below and to the right of p0
+            if(offset.y > 0 && offset.x > 0) {
+                p2 = point(p1.x - offset.y, p1.y + offset.x);
+                p3 = point(p2.x - offset.x, p2.y - offset.y);
 
-            // FIX: should replace these kind of calculations with discrete ones, these
-            // might be why we miss some squares, cause we might miss p2 an p3
-            float m = d / 2;
-            float xm = p0->x + cos(a) * m;
-            float ym = p0->y + sin(a) * m;
-            Point mp = point(ceilf(xm), ceilf(ym));
-
-            eprintln("found midpoint (%zd, %zd)", mp.x, mp.y);
-
-            // FIX: Same as previous FIX
-            float p2_x = mp.x + cos(a - M_PI_2) * m;
-            float p2_y = mp.y + sin(a - M_PI_2) * m;
-            p2 = point(ceilf(p2_x), ceilf(p2_y));
-
-            eprintln("found p2 (%zu, %zu)", p2.x, p2.y);
-
-            // FIX: Same as previous FIX
-            float p3_x = mp.x - cos(a - M_PI_2) * m;
-            float p3_y = mp.y - sin(a - M_PI_2) * m;
-            p3 = point(ceilf(p3_x), ceilf(p3_y));
-
-            eprintln("found p3 (%zu, %zu)", p3.x, p3.y);
-
-            if(inbounds(p2) && inbounds(p3) && peekc(p2) == '#' && peekc(p3) == '#') {
-                eprintln("found square");
-                squarec++;
+                if(inbounds(p2) && inbounds(p3) && peekc(p2) == '#' && peekc(p3) == '#') {
+                    DEBUG_PRINT("found square (%d, %d), (%d, %d), (%d, %d), (%d, %d)", p0->x, p0->y,
+                        p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+                    squarec++;
+                }
             }
-            eprintln();
         }
 
         if(p1.x + 1 < width)
@@ -95,7 +67,7 @@ int main(int argc, char** argv) {
     read_file(input_file);
 
 #ifndef RELEASE
-    print_map();
+    // print_map();
     eprintln();
 #endif
 
