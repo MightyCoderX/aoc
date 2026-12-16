@@ -11,18 +11,18 @@
 
 #define streq(s1, s2) (strcmp(s1, s2) == 0)
 
-#define UNREACHABLE(s)                                                                             \
-    eprintln("UNREACHABLE: %s", s);                                                                \
+#define UNREACHABLE(s)              \
+    eprintln("UNREACHABLE: %s", s); \
     exit(1)
 
-#define OPERATIONS                                                                                 \
-    X("NIL", NIL)                                                                                  \
-    X("PSH", PSH)                                                                                  \
-    X("MUL", MUL)                                                                                  \
-    X("DIV", DIV)                                                                                  \
-    X("SED", SED)                                                                                  \
-    X("OCT", OCT)                                                                                  \
-    X("POP", POP)                                                                                  \
+#define OPERATIONS \
+    X("NIL", NIL)  \
+    X("PSH", PSH)  \
+    X("MUL", MUL)  \
+    X("DIV", DIV)  \
+    X("SED", SED)  \
+    X("OCT", OCT)  \
+    X("POP", POP)  \
     X("OUT", OUT)
 
 typedef enum {
@@ -39,8 +39,8 @@ typedef struct {
 
 const char* optype_to_str(OpType t) {
     switch(t) {
-#define X(str, label)                                                                              \
-    case label:                                                                                    \
+#define X(str, label) \
+    case label:       \
         return str;
         OPERATIONS
 #undef X

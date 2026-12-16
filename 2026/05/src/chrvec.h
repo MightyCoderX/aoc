@@ -103,14 +103,14 @@ void chrvec_cat(ChrVec* vec, const char* str) {
     vec->chars[vec->len] = '\0';
 }
 
-#define chrvec_catf(vec, fmt, ...)                                                                 \
-    do {                                                                                           \
-        size_t len = snprintf(NULL, 0, fmt, ##__VA_ARGS__);                                        \
-        if((vec)->len + len + 1 >= (vec)->capacity) {                                              \
-            chrvec_extend((vec), len);                                                             \
-        }                                                                                          \
-        snprintf((vec)->chars + (vec)->len, len + 1, fmt, ##__VA_ARGS__);                          \
-        (vec)->len += len;                                                                         \
+#define chrvec_catf(vec, fmt, ...)                                        \
+    do {                                                                  \
+        size_t len = snprintf(NULL, 0, fmt, ##__VA_ARGS__);               \
+        if((vec)->len + len + 1 >= (vec)->capacity) {                     \
+            chrvec_extend((vec), len);                                    \
+        }                                                                 \
+        snprintf((vec)->chars + (vec)->len, len + 1, fmt, ##__VA_ARGS__); \
+        (vec)->len += len;                                                \
     } while(0)
 
 bool chrvec_contains(ChrVec* vec, char needle) {
@@ -148,14 +148,14 @@ void chrvec_set(ChrVec* vec, char* str) {
     vec->len = len;
 }
 
-#define chrvec_setf(vec, fmt, ...)                                                                 \
-    do {                                                                                           \
-        size_t len = snprintf(NULL, 0, fmt, ##__VA_ARGS__);                                        \
-        if((vec)->len + len + 1 >= (vec)->capacity) {                                              \
-            chrvec_extend(vec, len);                                                               \
-        }                                                                                          \
-        snprintf((vec)->chars, len + 1, fmt, ##__VA_ARGS__);                                       \
-        (vec)->len = len;                                                                          \
+#define chrvec_setf(vec, fmt, ...)                           \
+    do {                                                     \
+        size_t len = snprintf(NULL, 0, fmt, ##__VA_ARGS__);  \
+        if((vec)->len + len + 1 >= (vec)->capacity) {        \
+            chrvec_extend(vec, len);                         \
+        }                                                    \
+        snprintf((vec)->chars, len + 1, fmt, ##__VA_ARGS__); \
+        (vec)->len = len;                                    \
     } while(0)
 
 void chrvec_tr_chr(ChrVec* vec, char c1, char c2) {
