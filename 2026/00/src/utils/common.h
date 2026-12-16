@@ -3,10 +3,10 @@
 
 #define eprintf(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__)
 #define eprintln(fmt, ...) eprintf(fmt "\n", ##__VA_ARGS__)
-#define PANIC(fmt, ...)                                                                            \
-    do {                                                                                           \
-        eprintln("PANIC: %s():%d: " fmt, __func__, __LINE__, ##__VA_ARGS__);                       \
-        abort();                                                                                   \
+#define PANIC(fmt, ...)                                                      \
+    do {                                                                     \
+        eprintln("PANIC: %s():%d: " fmt, __func__, __LINE__, ##__VA_ARGS__); \
+        abort();                                                             \
     } while(0)
 
 #ifndef RELEASE
