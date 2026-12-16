@@ -14,7 +14,7 @@
 #define DEBUG_PRINT(fmt, ...)
 #endif
 
-char* content;
+char* grid;
 int width = 0;
 int height = 0;
 
@@ -24,9 +24,9 @@ typedef struct {
 } Point;
 
 char ipeekc(int x, int y) {
-    size_t idx = y * width + x;
-    assert(idx < (size_t)width * height);
-    return content[idx];
+    int idx = y * width + x;
+    assert(idx < (width * height) && idx >= 0);
+    return grid[idx];
 }
 
 #define peekc(p) _peekc(&(p))
@@ -41,13 +41,13 @@ char _peekc(Point* p) {
 
 #define inbounds(p) _inbounds(&(p))
 bool _inbounds(Point* p) {
-    return p->x < width && p->y < height;
+    return (p->x >= 0 && p->x < width) && (p->y >= 0 && p->y < height);
 }
 
 void print_map(void) {
     for(int y = 0; y < height; y++) {
         for(int x = 0; x < width; x++) {
-            putc(content[y * width + x], stderr);
+            putc(grid[y * width + x], stderr);
         }
         putc('\n', stderr);
     }
@@ -55,7 +55,7 @@ void print_map(void) {
 
 void read_file(FILE* input_file) {
     size_t cap = 256;
-    content = malloc(cap);
+    grid = malloc(cap);
 
     size_t i = 0;
     char pc = '\0';
@@ -71,12 +71,12 @@ void read_file(FILE* input_file) {
 
         if(i >= cap) {
             cap *= 2;
-            content = realloc(content, cap);
+            grid = realloc(grid, cap);
         }
-        content[i++] = c;
+        grid[i++] = c;
         pc = c;
     }
-    content[i] = '\0';
+    grid[i] = '\0';
     DEBUG_PRINT("file read, size=%zu", i);
     DEBUG_PRINT("width=%d, height=%d", width, height);
 }
