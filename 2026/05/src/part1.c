@@ -239,7 +239,7 @@ void combos_insert(Combinations* combos, OpCombo* opc) {
     }
 
     int i = combos->count;
-    while(i > 0 && combos->values[i - 1].n > opc->n) {
+    while(i >= 0 && combos->values[i - 1].n > opc->n) {
         combos->values[i] = combos->values[i - 1];
         i--;
     }
@@ -279,6 +279,9 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
         }
 
         int v = eval_operation(&display_value, &op1);
+        eprintf("evaluated program ");
+        print_op(&op1);
+        eprintln(" got %d", v);
         combo.op1 = op1;
         combo.n = v;
         combos_insert(combos, &combo);
@@ -287,6 +290,10 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
             ChrVec old_val1 = chrvec_dup(&display_value);
             Operation op2 = possible_ops[j];
             int v = eval_operation(&display_value, &op2);
+            eprintf("evaluated program ");
+            print_op(&op1);
+            print_op(&op2);
+            eprintln(" got %d", v);
             combo.op2 = op2;
             combo.n = v;
             combos_insert(combos, &combo);
@@ -295,6 +302,11 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
                 ChrVec old_val2 = chrvec_dup(&display_value);
                 Operation op3 = possible_ops[k];
                 int v = eval_operation(&display_value, &op3);
+                eprintf("evaluated program ");
+                print_op(&op1);
+                print_op(&op2);
+                print_op(&op3);
+                eprintln(" got %d", v);
                 combo.op3 = op3;
                 combo.n = v;
                 combos_insert(combos, &combo);
