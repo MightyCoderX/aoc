@@ -73,6 +73,7 @@ void print_op(Operation* op) {
         eprintf("[print]");
         break;
     case NIL:
+        eprintf("<nil>");
         break;
     }
 }
