@@ -239,7 +239,7 @@ void combos_insert(Combinations* combos, OpCombo* opc) {
     }
 
     int i = combos->count;
-    while(i >= 0 && combos->values[i - 1].n > opc->n) {
+    while(i > 0 && combos->values[i - 1].n > opc->n) {
         combos->values[i] = combos->values[i - 1];
         i--;
     }
