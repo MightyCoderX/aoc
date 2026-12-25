@@ -206,6 +206,13 @@ typedef struct {
     Operation op1, op2, op3;
     int n;
 } OpCombo;
+void print_combo(OpCombo* combo) {
+    eprintf("%d: ", combo->n);
+    print_op(&combo->op1);
+    print_op(&combo->op2);
+    print_op(&combo->op3);
+    eprintln();
+}
 
 typedef struct {
     OpCombo* values;
@@ -366,14 +373,6 @@ bool is_valid_combo(OpCombo* combo) {
     int v = eval_program(p);
 
     return v == combo->n;
-}
-
-void print_combo(OpCombo* combo) {
-    eprintf("%d: ", combo->n);
-    print_op(&combo->op1);
-    print_op(&combo->op2);
-    print_op(&combo->op3);
-    eprintln();
 }
 
 int main(int argc, char** argv) {
