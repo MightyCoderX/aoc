@@ -1,4 +1,5 @@
 #include "common.h"
+#include "utils/io.h"
 
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
@@ -23,6 +24,7 @@ int main(int argc, char** argv) {
             char c = seed.chars[i];
             chrvec_push(&seed, c);
         }
+        eprintln("%s", seed.chars);
     }
 
     printf("%.*s\n", password_len, &seed.chars[password_start - 1]);
