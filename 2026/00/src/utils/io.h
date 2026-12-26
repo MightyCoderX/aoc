@@ -1,5 +1,5 @@
-#ifndef _COMMON_H
-#define _COMMON_H
+#ifndef _IO_H
+#define _IO_H
 
 #define eprintf(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__)
 #define eprintln(fmt, ...) eprintf(fmt "\n", ##__VA_ARGS__)
@@ -15,8 +15,4 @@
 #define DEBUG_PRINT(fmt, ...)
 #endif
 
-#define arrlen(arr) (sizeof(arr) / sizeof(arr[0]))
-
-// Common definitions & implementations here
-
-#endif // _COMMON_H
+#endif
