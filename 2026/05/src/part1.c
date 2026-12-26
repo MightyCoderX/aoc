@@ -165,7 +165,6 @@ int eval_operation(ChrVec* value, Operation* op) {
         chrvec_setf(value, "%d", v);
         break;
     case SED:
-        if(v == 0) break;
         chrvec_tr_chr(value, tochr(op->n1), tochr(op->n2));
         break;
     case OCT:
@@ -320,6 +319,7 @@ Combinations* calculate_all_combos(Operation* possible_ops, int opind) {
                 combos_insert(combos, &combo);
 
                 chrvec_free(&display_value);
+                combo.op3 = (Operation) { 0 };
                 display_value = old_val2;
             }
 
