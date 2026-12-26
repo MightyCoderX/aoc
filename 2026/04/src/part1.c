@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
                 for(size_t i = prog_len; i < bc_len; i++) {
                     //try all combinations here of length i here
                     // 1. get a combo
-                    // 2. print it to the barcod len
+                    // 2. print it to the barcode len
                     // 3. check if it matches
                 }
             } else {
