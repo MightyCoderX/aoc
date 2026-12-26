@@ -1,4 +1,5 @@
 #include "common.h"
+#include "utils/io.h"
 
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
@@ -13,19 +14,20 @@ int main(int argc, char** argv) {
     int password_len = 0;
 
     parse_file(input_file, &seed, &password_start, &password_len);
-    password_len += 100000000000000; // ofc this can't work
-    // both because it overflows any C number type and most importantly
-    // because it takes waay to long probably till the heat death of the universe
 
     eprintln("seed: %s", seed.chars);
     eprintln("password_start: %d", password_start);
     eprintln("password_len: %d", password_len);
 
+    // NOTE: trying to find a pattern by doing the algo without reversing
+    // the slice to see if any slice is predictable using modulo operator
+    // with some extra math on top
     for(int n = 0; (int)seed.len < password_start + password_len; n++) {
-        for(int i = n + n; i >= n; i--) {
+        for(int i = n; i <= n + n; i++) {
             char c = seed.chars[i];
             chrvec_push(&seed, c);
         }
+        eprintln("%s", seed.chars);
     }
 
     printf("%.*s\n", password_len, &seed.chars[password_start - 1]);
