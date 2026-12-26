@@ -5,14 +5,12 @@
 
 # Tested on: clang-format version 6.0.1
 
-
 # Common settings
-BasedOnStyle:  WebKit
-TabWidth:        4
-IndentWidth:     4
-UseTab:          Never
+BasedOnStyle: WebKit
+TabWidth: 4
+IndentWidth: 4
+UseTab: Never
 ColumnLimit: 100
-
 
 # http://releases.llvm.org/6.0.1/tools/clang/docs/ClangFormatStyleOptions.html#disabling-formatting-on-a-piece-of-code
 # int formatted_code;
@@ -21,25 +19,24 @@ ColumnLimit: 100
 # // clang-format on
 # void formatted_code_again;
 
-DisableFormat:   false
+DisableFormat: false
 
 BreakBeforeBraces: Custom
-BraceWrapping: {
-    AfterClass: 'false'
-    AfterControlStatement: 'false'
-    AfterEnum : 'false'
-    AfterFunction : 'false'
-    AfterNamespace : 'false'
-    AfterStruct : 'false'
-    AfterUnion : 'false'
-    BeforeCatch : 'false'
-    BeforeElse : 'false'
-    IndentBraces : 'false'
-    AfterExternBlock : 'false'
-    SplitEmptyFunction : 'false'
-    SplitEmptyRecord : 'false'
-    SplitEmptyNamespace : 'false'
-}
+BraceWrapping:
+  AfterClass: false
+  AfterControlStatement: false
+  AfterEnum: false
+  AfterFunction: false
+  AfterNamespace: false
+  AfterStruct: false
+  AfterUnion: false
+  BeforeCatch: false
+  BeforeElse: false
+  IndentBraces: false
+  AfterExternBlock: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
 
 PointerAlignment: Left
 SpaceBeforeAssignmentOperators: true
@@ -56,3 +53,5 @@ IncludeBlocks: Preserve
 # Comments are for developers, they should arrange them
 ReflowComments: false
 
+AlignArrayOfStructures: Right
+AlignEscapedNewlines: LeftWithLastLine

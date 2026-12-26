@@ -7,12 +7,12 @@
 
 #include "common.h"
 
-#define COLORS                                                                                     \
-    X(0, 'r')                                                                                      \
-    X(1, 'o')                                                                                      \
-    X(2, 'y')                                                                                      \
-    X(3, 'g')                                                                                      \
-    X(4, 'b')                                                                                      \
+#define COLORS \
+    X(0, 'r')  \
+    X(1, 'o')  \
+    X(2, 'y')  \
+    X(3, 'g')  \
+    X(4, 'b')  \
     X(5, 'v')
 
 // #define X(i, c) c,
@@ -21,8 +21,8 @@
 
 size_t color_to_idx(char clr) {
     switch(clr) {
-#define X(i, c)                                                                                    \
-    case c:                                                                                        \
+#define X(i, c)   \
+    case c:       \
         return i;
         COLORS
 #undef X
