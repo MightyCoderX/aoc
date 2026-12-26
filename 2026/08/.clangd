@@ -1,0 +1,6 @@
+CompileFlags:
+  Compiler: gcc
+  Add: [-xc]
+
+Diagnostics:
+  Suppress: [misc-definitions-in-headers]
