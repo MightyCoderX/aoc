@@ -19,15 +19,16 @@ int main(int argc, char** argv) {
     eprintln("password_start: %d", password_start);
     eprintln("password_len: %d", password_len);
 
-    // NOTE: trying to find a pattern by doing the algo without reversing
-    // the slice to see if any slice is predictable using modulo operator
-    // with some extra math on top
+    // NOTE: trying to find a repeating patter I can use to get a
+    // slice of the seed starting at any arbitrary position or
+    // maybe just skip enough steps so the algo is feasible in
+    // a reasonable time
     for(int n = 0; (int)seed.len < password_start + password_len; n++) {
         for(int i = n + n; i >= n; i--) {
             char c = seed.chars[i];
             chrvec_push(&seed, c);
         }
-        eprintln("n = %2d, %s", n, seed.chars);
+        eprintln("%s", seed.chars);
     }
 
     printf("%.*s\n", password_len, &seed.chars[password_start - 1]);
