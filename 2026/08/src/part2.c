@@ -23,11 +23,11 @@ int main(int argc, char** argv) {
     // the slice to see if any slice is predictable using modulo operator
     // with some extra math on top
     for(int n = 0; (int)seed.len < password_start + password_len; n++) {
-        for(int i = n; i <= n + n; i++) {
+        for(int i = n + n; i >= n; i--) {
             char c = seed.chars[i];
             chrvec_push(&seed, c);
         }
-        eprintln("%s", seed.chars);
+        eprintln("n = %2d, %s", n, seed.chars);
     }
 
     printf("%.*s\n", password_len, &seed.chars[password_start - 1]);
