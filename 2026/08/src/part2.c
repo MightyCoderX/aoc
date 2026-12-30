@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
     eprintln("password_start: %d", password_start);
     eprintln("password_len: %d", password_len);
 
-    // NOTE: trying to find a repeating patter I can use to get a
+    // NOTE: trying to find a repeating pattern I can use to get a
     // slice of the seed starting at any arbitrary position or
     // maybe just skip enough steps so the algo is feasible in
     // a reasonable time
