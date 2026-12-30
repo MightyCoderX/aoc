@@ -23,6 +23,7 @@ int main(int argc, char** argv) {
     // slice of the seed starting at any arbitrary position or
     // maybe just skip enough steps so the algo is feasible in
     // a reasonable time
+    eprintln("%s", seed.chars);
     for(int n = 0; (int)seed.len < password_start + password_len; n++) {
         for(int i = n + n; i >= n; i--) {
             char c = seed.chars[i];
