@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
             char c = seed.chars[i];
             chrvec_push(&seed, c);
         }
-        eprintln("%s", seed.chars);
+        eprintln("%.*s", n + 1, &seed.chars[n]);
     }
 
     printf("%.*s\n", password_len, &seed.chars[password_start - 1]);
