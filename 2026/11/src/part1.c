@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "utils/chrvec.h"
 #include "utils/io.h"
@@ -31,14 +32,19 @@ typedef struct Token {
     TokenType type;
     struct Token* next;
 
+    u64 line;
+    u64 col;
+
     int num;
 } Token;
 
-Token* token_new(TokenType type) {
+Token* token_new(TokenType type, u64 line, u64 col) {
     Token* t = malloc(sizeof(*t));
     t->type = type;
     t->num = 0;
     t->next = NULL;
+    t->line = line;
+    t->col = col;
     return t;
 }
 
@@ -83,7 +89,9 @@ void print_tokens(Token* first) {
 Token* tokenize(FILE* file) {
     ChrVec tokstr = chrvec_new();
 
-    Token* first = token_new(TOK_ACC);
+    u64 line = 1;
+    u64 col = 1;
+    Token* first = token_new(TOK_ACC, line, col);
     Token* tok = first;
     char c;
     while((c = getc(file)) != EOF) {
@@ -95,7 +103,9 @@ Token* tokenize(FILE* file) {
             eprintln("got token '%s' (%zu)", tokstr.chars, tokstr.len);
 
             Token* old_tok = tok;
-            tok = token_new(TOK_UNK);
+            tok->line = line;
+            tok->col = col;
+            tok = token_new(TOK_UNK, line, col);
             old_tok->next = tok;
 
             // if(c == ' ') {
@@ -106,10 +116,14 @@ Token* tokenize(FILE* file) {
                 // eprintln("got token '\\n'");
                 old_tok = tok;
 
-                tok = token_new(old_tok->type);
+                line++;
+                col = 1;
+
+                tok = token_new(old_tok->type, line, col);
                 old_tok->next = tok;
             }
 
+            col += tokstr.len + 1;
             chrvec_set(&tokstr, "");
 
         } else if(isdigit(c)) {
@@ -154,6 +168,86 @@ Token* tokenize(FILE* file) {
     return first;
 }
 
+bool check_if_expr(Token** p_first, i64 acc) {
+    Token* first = *p_first;
+
+    eprintln("checking if expression at the end for stmt at %lu:%lu", first->line, first->col);
+
+    Token* last_operand = first;
+    Token* if_tok = first;
+    while(if_tok->type != TOK_IF && if_tok->type != TOK_NL) {
+        last_operand = if_tok;
+        if_tok = if_tok->next;
+    }
+
+    bool cond = true;
+
+    if(if_tok->type == TOK_IF) {
+        Token* op = if_tok->next->next;
+        Token* second = op->next;
+
+        if(op->type == TOK_LT) {
+            eprintf("%ld < %d == ", acc, second->num);
+            cond = acc < (i64)second->num;
+        } else if(op->type == TOK_GT) {
+            eprintf("%ld > %d == ", acc, second->num);
+            cond = acc > (i64)second->num;
+        }
+
+        // remove if expr from token stream
+        last_operand->next = second->next->next;
+        if(!cond) first = last_operand->next;
+    }
+
+    eprintln("%s", cond ? "true" : "false");
+    if(!cond) {
+        eprintln("skipped stmt, current tok %s at %lu:%lu", toktype_to_str(first->type),
+            first->line, first->col);
+    }
+
+    *p_first = first;
+    return cond;
+}
+
+void parse_stmt(Token** p_first, i64* acc) {
+    Token* first = (*p_first)->next->next; // skip "acc = "
+
+    if(first->type == TOK_ACC) {
+        if(!check_if_expr(p_first, *acc)) return;
+
+        Token* op = first->next;
+        Token* second = first->next->next;
+
+        if(op->type == TOK_ADD) {
+            *acc += second->num;
+        } else {
+            PANIC("expected TOK_ADD after acc, got %s", toktype_to_str(op->type));
+        }
+        first = second->next->next;
+    } else if(first->type == TOK_NUM) {
+        Token* op = first->next;
+        Token* second = first->next->next; // just acc only useful to skip
+        if(op->type == TOK_SUB) {
+            *acc = first->num - *acc;
+        } else {
+            PANIC("expected TOK_SUB after number, got %s at %lu:%lu", toktype_to_str(op->type),
+                op->line, op->col);
+        }
+        first = second->next->next;
+    } else {
+        PANIC("first operand must be either acc or a number, got %s", toktype_to_str(first->type));
+    }
+
+    *p_first = first;
+}
+
+void parse(Token* first, i64* acc) {
+    Token* cur = first;
+    while(cur != NULL) {
+        parse_stmt(&cur, acc);
+    }
+}
+
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
     FILE* input_file = fopen(file_path, "r");
@@ -166,7 +260,16 @@ int main(int argc, char** argv) {
     eprintln("first=%p", first);
     print_tokens(first);
 
-    // i64 acc = 2026;
+    Token* cur = first;
+    while(cur != NULL) {
+        print_token(cur);
+        eprintln(" at %lu:%lu", cur->line, cur->col);
+        cur = cur->next;
+    }
+
+    i64 acc = 2026;
+    parse(first, &acc);
+    printf("%lu\n", acc);
 
     fclose(input_file);
     return 0;
