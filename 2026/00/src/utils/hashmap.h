@@ -67,6 +67,14 @@ static size_t hmap_key_to_index(HMap* map, char* key) {
     return hash(key, strlen(key)) % map->nbuckets;
 }
 
+#if __STRICT_ANSI__ == 1
+static char* strdup(const char* s) {
+    char* n = malloc(strlen(s) + 1);
+    memcpy(n, s, strlen(s) + 1);
+    return n;
+}
+#endif
+
 HMapEntry* hmap_entry_new(HMap* map, char* key, void* value) {
     HMapEntry* new_entry = malloc(sizeof(*new_entry));
     new_entry->key = strdup(key);
