@@ -4,7 +4,7 @@ SRC_DIR   := src
 
 CC     ?= gcc
 CPPFLAGS := -Isrc
-CFLAGS := -std=gnu99 -pedantic
+CFLAGS := -std=gnu99
 CFLAGS += -Wall -Wextra -Wfatal-errors -Wuninitialized -Wmaybe-uninitialized
 LDFLAGS := -lm
 
