@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
         if(nl) *nl = '\0';
 
         // get length of broken barcode
-        size_t bc_len = strnlen(barcode, sizeof(barcode));
+        size_t bc_len = strlen(barcode);
 
         // get smallest possible instruction sequence (program) comprised of the
         // unique characters in the broken barcode by sorting the caracters in
@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
                 eprintln("program %s matches barcode %s", program, barcode);
             }
 
-            insc = strnlen(program, bc_len);
+            insc = strlen(program);
         }
         total_instructions += insc;
 

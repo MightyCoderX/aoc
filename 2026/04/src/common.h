@@ -18,11 +18,11 @@ void uniq(void* base, size_t nmemb, size_t size, size_t* new_len) {
 
     void* prev_elem = NULL;
     for(size_t i = 0; i < nmemb; i++) {
-        off_t offset = i * size;
+        size_t offset = i * size;
         void* curr_elem = (char*)base + offset;
 
         if(prev_elem == NULL || (prev_elem != NULL && memcmp(curr_elem, prev_elem, size) != 0)) {
-            off_t offset = oi * size;
+            size_t offset = oi * size;
             memcpy((char*)base + offset, curr_elem, size);
             oi++;
         }
