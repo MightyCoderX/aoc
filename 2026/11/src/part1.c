@@ -257,8 +257,8 @@ bool check_if_expr(Token** p_first, i64 acc) {
     print_token(last_operand);
     eprintln(")");
     if(!cond) {
-        eprintln("skipped stmt, current tok %s at %lu:%lu", toktype_to_str(first->type),
-            first->line, first->col);
+        eprintf("skipped stmt, current tok %s at %lu:%lu", toktype_to_str(first->type), first->line,
+            first->col);
     }
 
     *p_first = first;
@@ -312,7 +312,7 @@ void parse_stmt(Token** p_first, i64* acc) {
 
 ret:
 
-    eprintln();
+    eprintln("\n");
 
     *p_first = first;
 }
