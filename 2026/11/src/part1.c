@@ -1,5 +1,7 @@
+#include <assert.h>
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "utils/chrvec.h"
@@ -35,7 +37,7 @@ typedef struct Token {
     u64 line;
     u64 col;
 
-    int num;
+    i64 num;
 } Token;
 
 Token* token_new(TokenType type, u64 line, u64 col) {
@@ -50,6 +52,15 @@ Token* token_new(TokenType type, u64 line, u64 col) {
 
 void token_free(Token* t) {
     free(t);
+}
+
+void tokens_free(Token* first) {
+    Token* cur = first;
+    while(cur != NULL) {
+        Token* next = cur->next;
+        token_free(cur);
+        cur = next;
+    }
 }
 
 char* toktype_to_str(TokenType type) {
@@ -75,8 +86,8 @@ void print_token(Token* tok) {
 void print_tokens(Token* first) {
     Token* cur = first;
     while(cur != NULL) {
-        print_token(cur);
         if(cur->type != TOK_NL) {
+            print_token(cur);
             eprintf(" ");
         } else {
             eprintln();
@@ -97,10 +108,10 @@ Token* tokenize(FILE* file) {
     while((c = getc(file)) != EOF) {
         if(c == ' ' || c == '\n') {
             if(tok->type == TOK_NUM) {
-                int num = atoi(tokstr.chars);
+                int num = strtol(tokstr.chars, 0, 10);
                 tok->num = num;
             }
-            eprintln("got token '%s' (%zu)", tokstr.chars, tokstr.len);
+            // eprintln("got token '%s' (%zu) at %lu:%lu", tokstr.chars, tokstr.len, line, col);
 
             Token* old_tok = tok;
             tok->line = line;
@@ -108,9 +119,7 @@ Token* tokenize(FILE* file) {
             tok = token_new(TOK_UNK, line, col);
             old_tok->next = tok;
 
-            // if(c == ' ') {
-            //     tok->type = TOK_SPACE;
-            //     eprintln("got token ' '");
+            col += tokstr.len + 1;
             if(c == '\n') {
                 tok->type = TOK_NL;
                 // eprintln("got token '\\n'");
@@ -123,7 +132,6 @@ Token* tokenize(FILE* file) {
                 old_tok->next = tok;
             }
 
-            col += tokstr.len + 1;
             chrvec_set(&tokstr, "");
 
         } else if(isdigit(c)) {
@@ -165,6 +173,8 @@ Token* tokenize(FILE* file) {
         }
     }
 
+    chrvec_free(&tokstr);
+
     return first;
 }
 
@@ -182,24 +192,46 @@ bool check_if_expr(Token** p_first, i64 acc) {
 
     bool cond = true;
 
+    eprintf("condition is ");
     if(if_tok->type == TOK_IF) {
+        Token* first_operand = if_tok->next;
         Token* op = if_tok->next->next;
         Token* second = op->next;
 
         if(op->type == TOK_LT) {
-            eprintf("%ld < %d == ", acc, second->num);
+            eprintf("%ld < %ld == ", acc, second->num);
             cond = acc < (i64)second->num;
         } else if(op->type == TOK_GT) {
-            eprintf("%ld > %d == ", acc, second->num);
+            eprintf("%ld > %ld == ", acc, second->num);
             cond = acc > (i64)second->num;
         }
 
-        // remove if expr from token stream
-        last_operand->next = second->next->next;
-        if(!cond) first = last_operand->next;
+        if(!cond) {
+            // remove if expr from token stream setting
+            // last_operand's next to the acc on the next line
+            last_operand->next = second->next->next;
+            token_free(if_tok);
+            token_free(first_operand);
+            token_free(op);
+            Token* nl = second->next;
+            token_free(second);
+            token_free(nl);
+            first = last_operand->next;
+        } else {
+            // remove if expr from token stream setting
+            // last_operand's next to NL
+            last_operand->next = second->next;
+            token_free(if_tok);
+            token_free(first_operand);
+            token_free(op);
+            token_free(second);
+        }
     }
 
-    eprintln("%s", cond ? "true" : "false");
+    eprintf("%s", cond ? "true" : "false");
+    eprintf(" (last_operand = ");
+    print_token(last_operand);
+    eprintln(")");
     if(!cond) {
         eprintln("skipped stmt, current tok %s at %lu:%lu", toktype_to_str(first->type),
             first->line, first->col);
@@ -210,33 +242,53 @@ bool check_if_expr(Token** p_first, i64 acc) {
 }
 
 void parse_stmt(Token** p_first, i64* acc) {
-    Token* first = (*p_first)->next->next; // skip "acc = "
+    if(*p_first == NULL) return;
+    if((*p_first)->next == NULL) {
+        *p_first = NULL;
+        return;
+    }
+
+    Token* first = *p_first;
+
+    eprintln("first token of stmt is %s at %lu:%lu", toktype_to_str(first->type), first->line,
+        first->col);
+
+    assert(first->type == TOK_ACC && first->next->type == TOK_EQU);
+
+    first = (*p_first)->next->next; // skip "acc = "
 
     if(first->type == TOK_ACC) {
-        if(!check_if_expr(p_first, *acc)) return;
-
+        if(!check_if_expr(&first, *acc)) goto ret;
         Token* op = first->next;
         Token* second = first->next->next;
 
         if(op->type == TOK_ADD) {
             *acc += second->num;
+            eprintf("acc (%ld) = acc + %ld", *acc, second->num);
         } else {
             PANIC("expected TOK_ADD after acc, got %s", toktype_to_str(op->type));
         }
         first = second->next->next;
     } else if(first->type == TOK_NUM) {
+        if(!check_if_expr(&first, *acc)) goto ret;
         Token* op = first->next;
         Token* second = first->next->next; // just acc only useful to skip
         if(op->type == TOK_SUB) {
             *acc = first->num - *acc;
+            eprintln("acc (%ld) = %ld - acc", *acc, first->num);
         } else {
             PANIC("expected TOK_SUB after number, got %s at %lu:%lu", toktype_to_str(op->type),
                 op->line, op->col);
         }
         first = second->next->next;
     } else {
-        PANIC("first operand must be either acc or a number, got %s", toktype_to_str(first->type));
+        PANIC("first operand must be either acc or a number, got %s at %lu:%lu",
+            toktype_to_str(first->type), first->line, first->col);
     }
+
+ret:
+
+    eprintln();
 
     *p_first = first;
 }
@@ -260,17 +312,18 @@ int main(int argc, char** argv) {
     eprintln("first=%p", first);
     print_tokens(first);
 
-    Token* cur = first;
-    while(cur != NULL) {
-        print_token(cur);
-        eprintln(" at %lu:%lu", cur->line, cur->col);
-        cur = cur->next;
-    }
+    // Token* cur = first;
+    // while(cur != NULL) {
+    //     print_token(cur);
+    //     eprintln(" at %lu:%lu", cur->line, cur->col);
+    //     cur = cur->next;
+    // }
 
     i64 acc = 2026;
     parse(first, &acc);
     printf("%lu\n", acc);
 
+    tokens_free(first);
     fclose(input_file);
     return 0;
 }
