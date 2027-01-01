@@ -13,16 +13,22 @@
 #define TOKENS                         \
     X("TOK_UNK",     TOK_UNK,    "")   \
     X("TOK_SPACE",   TOK_SPACE, " ")   \
-    X("TOK_NL",      TOK_NL,    "\\n") \
+    X("TOK_NL",      TOK_NL,    "\n") \
     X("TOK_ACC",     TOK_ACC,   "acc") \
     X("TOK_EQU",     TOK_EQU,   "=")   \
-    X("TOK_NUM(%d)", TOK_NUM,   "")    \
+    X("TOK_NUM(%d)", TOK_NUM,   "%ld")    \
     X("TOK_ADD",     TOK_ADD,   "+")   \
     X("TOK_SUB",     TOK_SUB,   "-")   \
     X("TOK_IF",      TOK_IF,    "if")  \
     X("TOK_GT",      TOK_GT,    ">")   \
     X("TOK_LT",      TOK_LT,    "<")
 // clang-format on
+
+char* token_to_literal[] = {
+#define X(name, id, str) str,
+    TOKENS
+#undef X
+};
 
 typedef enum {
 #define X(name, id, str) id,
@@ -97,6 +103,24 @@ void print_tokens(Token* first) {
     eprintln();
 }
 
+void untokenize(Token* first) {
+    Token* cur = first;
+    while(cur != NULL) {
+        Token* next = cur->next;
+        if(cur->type == TOK_NUM) {
+            printf("%ld", cur->num);
+        } else if(cur->type == TOK_NL) {
+            if(next != NULL) printf("\n");
+        } else {
+            printf("%s", token_to_literal[cur->type]);
+        }
+        if(cur->type != TOK_NL && next != NULL && next->type != TOK_NL) {
+            printf(" ");
+        }
+        cur = cur->next;
+    }
+}
+
 Token* tokenize(FILE* file) {
     ChrVec tokstr = chrvec_new();
 
@@ -108,7 +132,7 @@ Token* tokenize(FILE* file) {
     while((c = getc(file)) != EOF) {
         if(c == ' ' || c == '\n') {
             if(tok->type == TOK_NUM) {
-                int num = strtol(tokstr.chars, 0, 10);
+                i64 num = strtol(tokstr.chars, 0, 10);
                 tok->num = num;
             }
             // eprintln("got token '%s' (%zu) at %lu:%lu", tokstr.chars, tokstr.len, line, col);
@@ -311,6 +335,8 @@ int main(int argc, char** argv) {
     Token* first = tokenize(input_file);
     eprintln("first=%p", first);
     print_tokens(first);
+
+    // untokenize(first);
 
     // Token* cur = first;
     // while(cur != NULL) {
