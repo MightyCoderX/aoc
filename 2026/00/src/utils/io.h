@@ -1,6 +1,8 @@
 #ifndef _IO_H
 #define _IO_H
 
+#include <stdio.h>
+
 #define eprintf(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__)
 #define eprintln(fmt, ...) eprintf(fmt "\n", ##__VA_ARGS__)
 #define PANIC(fmt, ...)                                                      \
