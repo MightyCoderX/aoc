@@ -89,8 +89,8 @@ void parse_stmt(Token** p_first, i64* acc) {
         Token* second = first->next->next;
 
         if(op->type == TOK_ADD) {
-            *acc += second->num;
             eprintf("acc (%ld) = acc + %ld", *acc, second->num);
+            *acc += second->num;
         } else {
             PANIC("expected TOK_ADD after acc, got %s", toktype_to_str(op->type));
         }
@@ -100,8 +100,8 @@ void parse_stmt(Token** p_first, i64* acc) {
         Token* op = first->next;
         Token* second = first->next->next; // just acc only useful to skip
         if(op->type == TOK_SUB) {
-            *acc = first->num - *acc;
             eprintln("acc (%ld) = %ld - acc", *acc, first->num);
+            *acc = first->num - *acc;
         } else {
             PANIC("expected TOK_SUB after number, got %s at %lu:%lu", toktype_to_str(op->type),
                 op->line, op->col);
