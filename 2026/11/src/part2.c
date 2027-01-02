@@ -1,6 +1,7 @@
 #include <stdio.h>
 
-#include "common.h"
+#include "parser.h"
+#include "tokenizer.h"
 
 int main(int argc, char** argv) {
     char* file_path = argc >= 2 ? argv[1] : "/dev/stdin";
@@ -10,8 +11,16 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // do stuff here
+    Token* first = tokenize(input_file);
+    eprintln("first=%p", first);
+    print_tokens(first);
 
+    i64 acc = 412; // sample location id that produces
+    // the item number 2026
+    parse(first, &acc);
+    printf("%lu\n", acc);
+
+    tokens_free(first);
     fclose(input_file);
     return 0;
 }
